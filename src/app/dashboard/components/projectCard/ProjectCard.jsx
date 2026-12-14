@@ -1,6 +1,6 @@
 "use client";
-import { Card, Chip } from "@heroui/react";
-import { FolderKanban, X } from "lucide-react";
+import { Button, Card, Chip } from "@heroui/react";
+import { FileText, FolderKanban, X } from "lucide-react";
 import { useId, useRef } from "react";
 import ProjectDescription from "./projectDescription";
 
@@ -10,8 +10,12 @@ const ProjectCard = ({ project, isActive = false, onSelect }) => {
   const modalRef = useRef(null);
   const modalHeadingId = useId();
 
-  const openDetailsModal = () => {
+  const selectProject = () => {
     onSelect?.();
+  };
+
+  const openDetailsModal = () => {
+    selectProject();
     if (modalRef.current && !modalRef.current.open) {
       modalRef.current.showModal();
     }
@@ -29,16 +33,16 @@ const ProjectCard = ({ project, isActive = false, onSelect }) => {
         role="button"
         tabIndex={0}
         aria-pressed={isActive}
-        onClick={openDetailsModal}
+        onClick={selectProject}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            openDetailsModal();
+            selectProject();
           }
         }}
-        className={`group w-full p-5 cursor-pointer rounded-2xl border transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+        className={`w-full p-5 cursor-pointer rounded-2xl border transition-all duration-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
           isActive
-            ? "border-violet-500 ring-2 ring-violet-200 dark:ring-violet-900/50 bg-violet-50/60 dark:bg-violet-950/20"
+            ? "border-[#3525cd] ring-2 ring-[#c3c0ff]/50 bg-[#e2dfff]/60 dark:ring-[#4f46e5]/50 dark:bg-[#343c4e]"
             : "border-default-100 bg-surface"
         }`}
       >
@@ -66,15 +70,22 @@ const ProjectCard = ({ project, isActive = false, onSelect }) => {
           {description || "No description"}
         </p>
 
-        <div className="mt-4 pt-3 border-t border-default-100/80 flex items-center justify-between text-[11px] font-medium text-gray-500 dark:text-gray-400">
-          <span>{isActive ? "Showing tasks below" : "Click to view details"}</span>
-          <span
-            className={
-              isActive ? "text-violet-600 dark:text-violet-400" : "text-default-400"
-            }
-          >
-            {isActive ? "Selected" : "Open"}
+        <div className="mt-4 pt-3 border-t border-default-100/80 flex items-center justify-between gap-3">
+          <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+            {isActive ? "Showing tasks below" : "Project details"}
           </span>
+
+          <Button
+            size="sm"
+            variant="flat"
+            color="secondary"
+            onPress={openDetailsModal}
+            aria-haspopup="dialog"
+            startContent={<FileText size={14} />}
+            className="font-medium"
+          >
+            View description
+          </Button>
         </div>
       </Card>
 

@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./dashboard/components/TaskCard/clay.css";
 import { Providers } from "./providers";
 import Navbar from "./Components/navbar";
 import Footer from "./Components/Footer/Footer";
@@ -29,7 +30,7 @@ export default async function RootLayout({ children }) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col dark:bg-slate-950 dark:text-white bg-white text-slate-800">
+      <body className="min-h-full flex flex-col bg-[#f9f9ff] text-[#141b2b] dark:bg-[#293040] dark:text-[#edf0ff]">
         <Providers session={session}>
           <header>
             <Navbar />

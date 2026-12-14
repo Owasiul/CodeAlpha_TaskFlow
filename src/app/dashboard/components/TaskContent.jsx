@@ -55,16 +55,16 @@ const TaskContent = ({
       {/* Projects header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h2 className="text-2xl font-bold text-[#141b2b] dark:text-[#edf0ff]">
             Active Projects
           </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-sm text-[#777587] dark:text-[#b7bfd2] mt-0.5">
             Manage and track your ongoing projects.
           </p>
         </div>
         <Button
           onPress={() => setIsProjectDialogOpen(true)}
-          className="self-start sm:self-auto flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white px-4 py-2.5 rounded-xl font-medium transition-colors"
+          className="self-start sm:self-auto flex items-center gap-2 bg-[#3525cd] hover:bg-[#4f46e5] text-white px-4 py-2.5 rounded-xl font-medium transition-colors"
         >
           <Plus size={16} />
           Create Project
@@ -116,7 +116,7 @@ const TaskContent = ({
       {/* Tasks header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-10 mb-5">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h2 className="text-2xl font-bold text-[#141b2b] dark:text-[#edf0ff]">
             Tasks
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">

@@ -1,7 +1,10 @@
 "use client";
+
 import {
   Calendar,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Edit3,
   Flag,
@@ -15,42 +18,43 @@ import {
 import Image from "next/image";
 import React, { useEffect, useId, useRef, useState } from "react";
 import TaskComments from "./TaskComments";
+
 const PRIORITY_CONFIG = {
   high: {
-    badgeClass: "badge-error",
+    chip: "clay-chip-high",
     icon: Flag,
     label: "High",
-    textClass: "text-red-700",
+    textClass: "text-danger",
   },
   medium: {
-    badgeClass: "badge-warning",
+    chip: "clay-chip-medium",
     icon: Flag,
     label: "Medium",
-    textClass: "text-amber-700",
+    textClass: "text-warn",
   },
   low: {
-    badgeClass: "badge-success",
+    chip: "clay-chip-low",
     icon: Flag,
     label: "Low",
-    textClass: "text-emerald-700",
+    textClass: "text-success",
   },
 };
 
 const STATUS_CONFIG = {
   todo: {
     label: "To do",
-    badgeClass: "badge-ghost",
-    textClass: "text-slate-700",
+    chip: "clay-chip-todo",
+    textClass: "text-ink-soft",
   },
   in_progress: {
     label: "In progress",
-    badgeClass: "badge-info",
-    textClass: "text-blue-700",
+    chip: "clay-chip-progress",
+    textClass: "text-info",
   },
   done: {
     label: "Completed",
-    badgeClass: "badge-success",
-    textClass: "text-emerald-700",
+    chip: "clay-chip-done",
+    textClass: "text-success",
   },
 };
 
@@ -59,7 +63,11 @@ const formatDisplayDate = (value) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? null
-    : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    : date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
 };
 
 const getDueDateStatus = (value, isCompleted) => {
@@ -76,19 +84,39 @@ const getDueDateStatus = (value, isCompleted) => {
   return { text: `${days} days left`, color: "default" };
 };
 
-const memberUserId = (member) => String(member?.userId || member?.user?._id || "");
+const toDateInputValue = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const memberUserId = (member) =>
+  String(member?.userId || member?.user?._id || "");
 
 const memberDisplayName = (member) =>
-  member?.user?.name || member?.user?.email || member?.name || member?.email || null;
+  member?.user?.name ||
+  member?.user?.email ||
+  member?.name ||
+  member?.email ||
+  null;
 
-const memberPhotoUrl = (member) => member?.user?.photoURL || member?.photoURL || null;
+const memberPhotoUrl = (member) =>
+  member?.user?.photoURL || member?.photoURL || null;
 
 const findAcceptedMember = (userId, projectId, members) => {
   if (!userId) return null;
   return (
     members.find((member) => {
       if (member?.state && member.state !== "accepted") return false;
-      if (projectId && member?.projectId && String(member.projectId) !== String(projectId)) {
+      if (
+        projectId &&
+        member?.projectId &&
+        String(member.projectId) !== String(projectId)
+      ) {
         return false;
       }
       return memberUserId(member) === String(userId);
@@ -100,7 +128,11 @@ const getProjectMembers = (projectId, members) =>
   members.filter((member) => {
     if (!member) return false;
     if (member.state && member.state !== "accepted") return false;
-    if (projectId && member.projectId && String(member.projectId) !== String(projectId)) {
+    if (
+      projectId &&
+      member.projectId &&
+      String(member.projectId) !== String(projectId)
+    ) {
       return false;
     }
     return Boolean(memberUserId(member));
@@ -141,12 +173,12 @@ const TaskCard = ({
   const [editTitle, setEditTitle] = useState(title || "");
   const [editDescription, setEditDescription] = useState(description || "");
   const [editStatus, setEditStatus] = useState(
-    isCompleted ? "done" : status || "todo"
+    isCompleted ? "done" : status || "todo",
   );
   const [editPriority, setEditPriority] = useState(
-    priority?.toLowerCase() || "medium"
+    priority?.toLowerCase() || "medium",
   );
-  const [editDueDate, setEditDueDate] = useState(dueDate || "");
+  const [editDueDate, setEditDueDate] = useState(toDateInputValue(dueDate));
   const [editAssigneeId, setEditAssigneeId] = useState(assigneeId || "");
   const [editTagsText, setEditTagsText] = useState((tags || []).join(", "));
   const [formError, setFormError] = useState(null);
@@ -159,7 +191,7 @@ const TaskCard = ({
     setEditDescription(description || "");
     setEditStatus(isCompleted ? "done" : status || "todo");
     setEditPriority(priority?.toLowerCase() || "medium");
-    setEditDueDate(dueDate || "");
+    setEditDueDate(toDateInputValue(dueDate));
     setEditAssigneeId(assigneeId || "");
     setEditTagsText((tags || []).join(", "));
   };
@@ -176,7 +208,8 @@ const TaskCard = ({
   const creatorInitial = creatorName?.charAt(0).toUpperCase() || "?";
 
   const priorityKey = priority?.toLowerCase() || "medium";
-  const currentPriority = PRIORITY_CONFIG[priorityKey] || PRIORITY_CONFIG.medium;
+  const currentPriority =
+    PRIORITY_CONFIG[priorityKey] || PRIORITY_CONFIG.medium;
   const PriorityIcon = currentPriority.icon;
 
   const statusKey = isCompleted
@@ -274,76 +307,56 @@ const TaskCard = ({
   const updatedDate = formatDisplayDate(updatedAt);
   const hasVisibleImage = Boolean(photoURL) && failedImageUrl !== photoURL;
 
-  
+  const dueTone =
+    dueDateStatus?.color === "danger"
+      ? "danger"
+      : dueDateStatus?.color === "warning"
+        ? "warn"
+        : dueDateStatus?.color === "primary"
+          ? "info"
+          : undefined;
 
   return (
     <>
       <div
         data-testid={`task-card-${_id}`}
+        data-completed={isCompleted ? "true" : "false"}
         onClick={() => openDetailsModal(false)}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`group w-full cursor-pointer p-4 sm:p-5 shadow-xs border border-slate-200/90 rounded-2xl bg-white transition-all duration-200 hover:shadow-md hover:border-slate-300 ${
-          isCompleted ? "opacity-80 bg-slate-50/90" : ""
-        }`}
+        className="clay-card group mb-5 w-full cursor-pointer break-inside-avoid p-5 sm:mb-6 sm:p-6"
       >
         {/* Header Section */}
-        <div className="flex items-start justify-between gap-2 sm:gap-3 mb-2.5 sm:mb-3.5">
-          <div className="flex items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
-            {/* DaisyUI native checkbox - stops card click */}
+        <div className="mb-3 flex items-start justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
+            {/* Clay checkbox — stops card click */}
             <div
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
-              className="flex items-center shrink-0"
+              className="flex shrink-0 items-center pt-0.5"
             >
-              <input
-                type="checkbox"
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={isCompleted}
                 aria-label={`Mark "${title || "task"}" complete`}
-                checked={isCompleted}
-                onChange={(e) => handleCompleteToggle(e.target.checked)}
-                className={`checkbox checkbox-sm rounded-full h-5 w-5 transition-colors ${
-                  isCompleted
-                    ? "checkbox-success"
-                    : "border-2 border-slate-300 hover:border-emerald-500"
-                }`}
-              />
+                onClick={() => handleCompleteToggle(!isCompleted)}
+                className="clay-check"
+              >
+                <Check size={14} strokeWidth={3.25} />
+              </button>
             </div>
 
-            <div className="flex flex-col gap-1 flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span
-                  className={`badge badge-sm font-semibold text-[10px] uppercase h-5 px-2 tracking-wider ${currentStatus.badgeClass} ${
-                    isCompleted ? "badge-success" : ""
-                  }`}
-                >
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={`clay-chip ${currentStatus.chip}`}>
                   {currentStatus.label}
                 </span>
 
-                <span
-                  className={`badge badge-sm inline-flex items-center gap-1 font-semibold text-[10px] uppercase h-5 px-2 tracking-wider ${currentPriority.badgeClass}`}
-                >
-                  <PriorityIcon size={11} />
+                <span className={`clay-chip ${currentPriority.chip}`}>
+                  <PriorityIcon size={11} strokeWidth={3} />
                   {currentPriority.label}
                 </span>
-
-                {tags && tags.length > 0 && (
-                  <>
-                    {tags.slice(0, 1).map((tag, index) => (
-                      <span
-                        key={index}
-                        className="badge badge-sm border-0 text-[10px] uppercase h-5 px-2 bg-slate-100 text-slate-600 font-medium"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-
-                    {tags.length > 1 && (
-                      <span className="text-[10px] text-slate-500 font-semibold bg-slate-100 px-1.5 py-0.5 rounded-md tabular-nums">
-                        +{tags.length - 1}
-                      </span>
-                    )}
-                  </>
-                )}
               </div>
             </div>
           </div>
@@ -357,12 +370,13 @@ const TaskCard = ({
               type="button"
               aria-label={`Edit ${title || "task"}`}
               onClick={handleEditTrigger}
-              className={`btn btn-sm btn-ghost text-slate-600 border border-slate-200/80 h-7 min-h-0 w-7 md:w-auto md:px-3 rounded-lg md:rounded-full text-xs font-medium transition-all duration-150 shrink-0 ${
-                isHovered ? "bg-slate-100 border-slate-300 text-slate-900" : ""
+              className={`clay-btn clay-btn-sm h-8 min-h-0 px-2.5 text-[11px] sm:px-3.5 ${
+                isHovered ? "clay-btn-primary" : "clay-btn-ghost"
               }`}
             >
-              <MoreVertical size={14} className="md:hidden" />
-              <span className="hidden md:inline">Edit</span>
+              <MoreVertical size={14} className="sm:hidden" />
+              <span className="hidden sm:inline">Edit</span>
+              <Edit3 size={13} className="hidden sm:inline" />
             </button>
           </div>
         </div>
@@ -375,94 +389,109 @@ const TaskCard = ({
             openDetailsModal(false);
           }}
           aria-label={`View details for ${title || "project task"}`}
-          className="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded-lg"
+          className="w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--clay-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
         >
-          <div className="mb-3">
+          <div className="mb-4">
             <h3
-              className={`text-sm sm:text-base font-semibold tracking-tight text-slate-900 mb-1 transition-colors line-clamp-2 group-hover:text-blue-700 ${
-                isCompleted ? "line-through text-slate-400" : ""
-              }`}
+              className={`mb-1 text-base font-extrabold tracking-tight transition-colors sm:text-lg ${
+                isCompleted
+                  ? "text-ink-faint line-through decoration-[1.5px] decoration-[color:var(--clay-ink-faint)]"
+                  : "text-ink group-hover:text-[color:var(--clay-accent)]"
+              } line-clamp-2`}
             >
               {title || "Untitled Project Task"}
             </h3>
 
             {description && (
               <p
-                className={`text-xs sm:text-[13px] text-slate-500 leading-relaxed line-clamp-2 ${
-                  isCompleted ? "line-through text-slate-400" : ""
+                className={`text-[13px] leading-relaxed line-clamp-2 ${
+                  isCompleted ? "text-ink-faint line-through" : "text-ink-soft"
                 }`}
               >
                 {description}
               </p>
             )}
+
+            {tags && tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                {tags.slice(0, 3).map((tag, index) => (
+                  <span
+                    key={index}
+                    className="clay-chip normal-case tracking-normal"
+                  >
+                    {tag}
+                  </span>
+                ))}
+                {tags.length > 3 && (
+                  <span className="clay-meta h-5 px-1.5 text-[10px]">
+                    +{tags.length - 3}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {hasVisibleImage && (
-            <div className="relative w-full h-36 sm:h-40 mb-3 overflow-hidden rounded-xl bg-slate-100 border border-slate-100">
-              <img
+            <div className="relative mb-4 h-40 w-full overflow-hidden rounded-[22px] bg-[var(--clay-surface-lo)] ring-1 ring-[var(--clay-line)] sm:h-44">
+              <Image
+                fill
+                unoptimized
                 src={photoURL}
                 alt={title || "Project image"}
                 referrerPolicy="no-referrer"
                 onError={() => setFailedImageUrl(photoURL)}
-                className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                sizes="(max-width: 640px) 94vw, (max-width: 1280px) 45vw, 30vw"
+                className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               />
             </div>
           )}
         </button>
 
         {/* Footer Section */}
-        <div className="flex flex-col gap-2 pt-2.5 border-t border-slate-100 text-xs mt-auto">
+        <div className="mt-auto flex flex-col gap-2.5 border-t clay-line pt-3 text-xs">
           <div className="flex w-full flex-col items-start justify-between gap-2 sm:flex-row sm:items-center sm:gap-3">
             {formattedDueDate ? (
               <div
-                className={`flex items-center gap-1.5 flex-wrap tabular-nums ${
-                  dueDateStatus?.color === "danger"
-                    ? "text-red-600 font-semibold"
-                    : dueDateStatus?.color === "warning"
-                      ? "text-amber-700 font-semibold"
-                      : "text-slate-600 font-medium"
+                className={`clay-meta flex-wrap tabular-nums ${
+                  dueDateStatus?.color === "danger" ? "font-extrabold" : ""
                 }`}
+                data-tone={dueTone}
               >
                 <Calendar size={13} className="shrink-0" />
                 <span>{formattedDueDate}</span>
                 {dueDateStatus && (
-                  <span
-                    className={`text-[11px] font-semibold ${
-                      dueDateStatus.color === "danger"
-                        ? "text-red-600"
-                        : dueDateStatus.color === "warning"
-                          ? "text-amber-600"
-                          : dueDateStatus.color === "primary"
-                            ? "text-blue-600"
-                            : "text-slate-400"
-                    }`}
-                  >
-                    · {dueDateStatus.text}
-                  </span>
+                  <span className="font-extrabold">· {dueDateStatus.text}</span>
                 )}
               </div>
             ) : (
-              <span className="text-slate-400 text-xs">No due date</span>
+              <span className="clay-meta text-ink-faint">
+                <Calendar size={13} />
+                No due date
+              </span>
             )}
 
             {assigneeName && (
-              <div className="flex items-center gap-1.5 min-w-0 text-slate-600">
+              <div className="flex min-w-0 items-center gap-2 text-ink-soft">
                 <div
-                  className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center overflow-hidden shrink-0 text-[10px] font-semibold"
+                  className="clay-avatar h-7 w-7 text-[10px]"
+                  data-tone="violet"
                   aria-label={`Assigned to ${assigneeName}`}
                 >
-                  {assignee?.photoURL ? (
-                    <img
+                  {assigneePhoto ? (
+                    <Image
+                      width={28}
+                      height={28}
+                      unoptimized
                       alt={assigneeName}
-                      src={assignee.photoURL}
+                      src={assigneePhoto}
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
                     <span>{assigneeInitial}</span>
                   )}
                 </div>
-                <span className="text-xs font-medium truncate max-w-32">
+                <span className="max-w-32 truncate text-xs font-bold">
                   {assigneeName}
                 </span>
               </div>
@@ -470,7 +499,7 @@ const TaskCard = ({
           </div>
 
           {(creatorName || createdDate || updatedDate) && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400 tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ink-faint tabular-nums">
               {creatorName && <span>Created by {creatorName}</span>}
               {creatorName && createdDate && <span aria-hidden="true">·</span>}
               {createdDate && <span>Created {createdDate}</span>}
@@ -485,7 +514,7 @@ const TaskCard = ({
         </div>
       </div>
 
-      {/* DaisyUI Project Details Modal */}
+      {/* Claymorphism Project Details Modal */}
       <dialog
         ref={modalRef}
         id={`task-details-modal-${_id}`}
@@ -496,17 +525,24 @@ const TaskCard = ({
           setIsEditing(false);
           setFormError(null);
         }}
-        className="modal modal-bottom sm:modal-middle"
+        onClick={(event) => {
+          // Clicks on the native ::backdrop are retargeted to the dialog.
+          if (event.target === event.currentTarget) closeDetailsModal();
+        }}
+        className="clay-dialog w-[min(94vw,42rem)]"
       >
-        <div className="modal-box max-w-2xl w-full p-0 overflow-hidden bg-white text-slate-900 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col">
+        <div className="clay flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[2rem] sm:rounded-[2.25rem]">
           {hasVisibleImage ? (
-            <div className="relative h-44 sm:h-48 w-full shrink-0 bg-slate-100 overflow-hidden">
-              <img
-              src={photoURL}
+            <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[var(--clay-surface-lo)] sm:h-52">
+              <Image
+                fill
+                unoptimized
+                src={photoURL}
                 alt={title || "Project preview"}
                 referrerPolicy="no-referrer"
                 onError={() => setFailedImageUrl(photoURL)}
-                className="w-full h-full object-cover"
+                sizes="(max-width: 640px) 94vw, 42rem"
+                className="object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/30" />
 
@@ -514,14 +550,19 @@ const TaskCard = ({
                 type="button"
                 onClick={closeDetailsModal}
                 aria-label="Close project details modal"
-                className="btn btn-sm btn-circle bg-white/90 hover:bg-white text-slate-900 border-0 shadow-md absolute right-4 top-4"
+                className="clay-icon-btn clay-icon-btn-sm absolute right-4 top-4"
+                style={{
+                  background: "rgba(255,255,255,0.92)",
+                  color: "#2a3142",
+                }}
               >
                 <X size={16} />
               </button>
 
               <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center gap-2 text-xs text-white/90">
-                <span className="font-medium">
-                  {projectName || (projectId ? `Project ${projectId}` : "Project Details")}
+                <span className="font-bold">
+                  {projectName ||
+                    (projectId ? `Project ${projectId}` : "Project Details")}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{currentStatus.label}</span>
@@ -530,16 +571,22 @@ const TaskCard = ({
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200 bg-slate-50/70 shrink-0">
-              <div className="flex items-center gap-2 text-xs text-slate-600 min-w-0">
-                <FolderKanban size={15} className="text-slate-400 shrink-0" />
-                <span className="font-medium text-slate-800 truncate">
-                  {projectName || (projectId ? `Project ${projectId}` : "Project Details")}
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b clay-line px-5 py-4 sm:px-6">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+                <span
+                  className="clay-avatar h-7 w-7 text-[10px]"
+                  data-tone="blue"
+                >
+                  <FolderKanban size={13} />
                 </span>
-                <span aria-hidden="true">·</span>
-                <span className={currentStatus.textClass}>{currentStatus.label}</span>
-                <span aria-hidden="true">·</span>
-                <span className={currentPriority.textClass}>
+                <span className="truncate font-extrabold text-ink">
+                  {projectName ||
+                    (projectId ? `Project ${projectId}` : "Project Details")}
+                </span>
+                <span className={`clay-chip ${currentStatus.chip}`}>
+                  {currentStatus.label}
+                </span>
+                <span className={`clay-chip ${currentPriority.chip}`}>
                   {currentPriority.label} Priority
                 </span>
               </div>
@@ -547,14 +594,14 @@ const TaskCard = ({
                 type="button"
                 onClick={closeDetailsModal}
                 aria-label="Close project details modal"
-                className="btn btn-sm btn-circle btn-ghost text-slate-500 hover:text-slate-900 shrink-0"
+                className="clay-icon-btn clay-icon-btn-sm shrink-0"
               >
                 <X size={16} />
               </button>
             </div>
           )}
 
-          <div className="p-6 overflow-y-auto flex-1">
+          <div className="clay-scroll flex-1 overflow-y-auto px-5 py-6 sm:px-7">
             {isEditing ? (
               <form
                 id={`edit-task-form-${_id}`}
@@ -562,24 +609,27 @@ const TaskCard = ({
                 className="space-y-4"
               >
                 <div>
-                  <h3 id={modalHeadingId} className="text-lg font-bold text-slate-900">
+                  <h3
+                    id={modalHeadingId}
+                    className="text-xl font-extrabold tracking-tight text-ink"
+                  >
                     Edit Project Task
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="mt-0.5 text-xs text-ink-faint">
                     Update details, schedule, and team assignment.
                   </p>
                 </div>
 
                 {formError && (
-                  <div role="alert" className="alert alert-error py-2.5 px-3 text-xs rounded-lg">
-                    <span>{formError}</span>
+                  <div role="alert" className="clay-alert clay-alert-error">
+                    {formError}
                   </div>
                 )}
 
-                <div className="form-control w-full">
+                <div>
                   <label
                     htmlFor={`edit-title-${_id}`}
-                    className="label py-1 text-xs font-semibold text-slate-700"
+                    className="mb-1.5 block text-xs font-extrabold text-ink-soft"
                   >
                     Title
                   </label>
@@ -589,14 +639,14 @@ const TaskCard = ({
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
                     placeholder="Enter task title"
-                    className="input input-bordered w-full bg-white text-sm text-slate-900"
+                    className="clay-input"
                   />
                 </div>
 
-                <div className="form-control w-full">
+                <div>
                   <label
                     htmlFor={`edit-desc-${_id}`}
-                    className="label py-1 text-xs font-semibold text-slate-700"
+                    className="mb-1.5 block text-xs font-extrabold text-ink-soft"
                   >
                     Description
                   </label>
@@ -606,53 +656,59 @@ const TaskCard = ({
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
                     placeholder="Describe scope and expected outcomes"
-                    className="textarea textarea-bordered w-full bg-white text-sm text-slate-900 leading-relaxed"
+                    className="clay-textarea"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="form-control w-full">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
                     <label
                       htmlFor={`edit-status-${_id}`}
-                      className="label py-1 text-xs font-semibold text-slate-700"
+                      className="mb-1.5 block text-xs font-extrabold text-ink-soft"
                     >
                       Status
                     </label>
-                    <select
-                      id={`edit-status-${_id}`}
-                      value={editStatus}
-                      onChange={(e) => setEditStatus(e.target.value)}
-                      className="select select-bordered w-full h-10 bg-white text-sm text-slate-900"
-                    >
-                      <option value="todo">To do</option>
-                      <option value="in_progress">In progress</option>
-                      <option value="done">Completed</option>
-                    </select>
+                    <div className="clay-select-wrap">
+                      <select
+                        id={`edit-status-${_id}`}
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value)}
+                        className="clay-select"
+                      >
+                        <option value="todo">To do</option>
+                        <option value="in_progress">In progress</option>
+                        <option value="done">Completed</option>
+                      </select>
+                      <ChevronDown size={15} />
+                    </div>
                   </div>
 
-                  <div className="form-control w-full">
+                  <div>
                     <label
                       htmlFor={`edit-priority-${_id}`}
-                      className="label py-1 text-xs font-semibold text-slate-700"
+                      className="mb-1.5 block text-xs font-extrabold text-ink-soft"
                     >
                       Priority
                     </label>
-                    <select
-                      id={`edit-priority-${_id}`}
-                      value={editPriority}
-                      onChange={(e) => setEditPriority(e.target.value)}
-                      className="select select-bordered w-full h-10 bg-white text-sm text-slate-900"
-                    >
-                      <option value="high">High</option>
-                      <option value="medium">Medium</option>
-                      <option value="low">Low</option>
-                    </select>
+                    <div className="clay-select-wrap">
+                      <select
+                        id={`edit-priority-${_id}`}
+                        value={editPriority}
+                        onChange={(e) => setEditPriority(e.target.value)}
+                        className="clay-select"
+                      >
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                      </select>
+                      <ChevronDown size={15} />
+                    </div>
                   </div>
 
-                  <div className="form-control w-full">
+                  <div>
                     <label
                       htmlFor={`edit-due-${_id}`}
-                      className="label py-1 text-xs font-semibold text-slate-700"
+                      className="mb-1.5 block text-xs font-extrabold text-ink-soft"
                     >
                       Due Date
                     </label>
@@ -661,38 +717,44 @@ const TaskCard = ({
                       type="date"
                       value={editDueDate}
                       onChange={(e) => setEditDueDate(e.target.value)}
-                      className="input input-bordered w-full h-10 bg-white text-sm text-slate-900 tabular-nums"
+                      className="clay-input tabular-nums"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="form-control w-full">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
                     <label
                       htmlFor={`edit-assignee-${_id}`}
-                      className="label py-1 text-xs font-semibold text-slate-700"
+                      className="mb-1.5 block text-xs font-extrabold text-ink-soft"
                     >
                       Assignee
                     </label>
-                    <select
-                      id={`edit-assignee-${_id}`}
-                      value={editAssigneeId}
-                      onChange={(e) => setEditAssigneeId(e.target.value)}
-                      className="select select-bordered w-full h-10 bg-white text-sm text-slate-900"
-                    >
-                      <option value="">Unassigned</option>
-                      {projectTeam.map((member) => (
-                        <option key={memberUserId(member)} value={memberUserId(member)}>
-                          {memberDisplayName(member)}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="clay-select-wrap">
+                      <select
+                        id={`edit-assignee-${_id}`}
+                        value={editAssigneeId}
+                        onChange={(e) => setEditAssigneeId(e.target.value)}
+                        className="clay-select"
+                      >
+                        <option value="">Unassigned</option>
+                        {projectTeam.map((member) => (
+                          <option
+                            key={memberUserId(member)}
+                            value={memberUserId(member)}
+                          >
+                            {memberDisplayName(member)}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={15} />
+                    </div>
                   </div>
 
-                  <div className="form-control w-full">
+                  <div>
                     <label
                       htmlFor={`edit-tags-${_id}`}
-                      className="label py-1 text-xs font-semibold text-slate-700"
+                      className="mb-1.5 block text-xs font-extrabold text-ink-soft"
                     >
                       Tags (comma separated)
                     </label>
@@ -702,64 +764,76 @@ const TaskCard = ({
                       value={editTagsText}
                       onChange={(e) => setEditTagsText(e.target.value)}
                       placeholder="Design, Accessibility, Q4"
-                      className="input input-bordered w-full h-10 bg-white text-sm text-slate-900"
+                      className="clay-input"
                     />
                   </div>
                 </div>
               </form>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
                   <h3
                     id={modalHeadingId}
-                    className={`text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance ${
-                      isCompleted ? "line-through text-slate-400" : ""
+                    className={`text-xl font-extrabold tracking-tight text-balance sm:text-2xl ${
+                      isCompleted
+                        ? "text-ink-faint line-through decoration-[1.5px]"
+                        : "text-ink"
                     }`}
                   >
                     {title || "Untitled Project Task"}
                   </h3>
 
                   {description ? (
-                    <p className="mt-2.5 text-sm sm:text-[15px] text-slate-600 leading-relaxed whitespace-pre-line">
+                    <p className="mt-2.5 text-sm leading-relaxed whitespace-pre-line text-ink-soft sm:text-[15px]">
                       {description}
                     </p>
                   ) : (
-                    <p className="mt-2 text-sm text-slate-400 italic">
+                    <p className="mt-2 text-sm italic text-ink-faint">
                       No project description provided yet.
                     </p>
                   )}
                 </div>
 
-                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-slate-200/80 text-sm">
-                  <div>
-                    <dt className="text-xs text-slate-500 mb-1">Status</dt>
-                    <dd className={`font-semibold ${currentStatus.textClass}`}>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className="clay-inset rounded-2xl p-3.5">
+                    <dt className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-ink-faint">
+                      Status
+                    </dt>
+                    <dd
+                      className={`text-sm font-extrabold ${currentStatus.textClass}`}
+                    >
                       {currentStatus.label}
                     </dd>
                   </div>
 
-                  <div>
-                    <dt className="text-xs text-slate-500 mb-1">Priority</dt>
-                    <dd className={`font-semibold inline-flex items-center gap-1.5 ${currentPriority.textClass}`}>
-                      <PriorityIcon size={13} />
+                  <div className="clay-inset rounded-2xl p-3.5">
+                    <dt className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-ink-faint">
+                      Priority
+                    </dt>
+                    <dd
+                      className={`inline-flex items-center gap-1.5 text-sm font-extrabold ${currentPriority.textClass}`}
+                    >
+                      <PriorityIcon size={13} strokeWidth={3} />
                       <span>{currentPriority.label}</span>
                     </dd>
                   </div>
 
-                  <div>
-                    <dt className="text-xs text-slate-500 mb-1">Due Date</dt>
-                    <dd className="font-medium text-slate-900 tabular-nums">
+                  <div className="clay-inset rounded-2xl p-3.5">
+                    <dt className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-ink-faint">
+                      Due Date
+                    </dt>
+                    <dd className="text-sm font-extrabold tabular-nums text-ink">
                       {formattedDueDate || "Unscheduled"}
                       {dueDateStatus && (
                         <span
-                          className={`block text-[11px] font-semibold mt-0.5 ${
+                          className={`mt-0.5 block text-[11px] font-extrabold ${
                             dueDateStatus.color === "danger"
-                              ? "text-red-600"
+                              ? "text-danger"
                               : dueDateStatus.color === "warning"
-                                ? "text-amber-600"
+                                ? "text-warn"
                                 : dueDateStatus.color === "primary"
-                                  ? "text-blue-600"
-                                  : "text-slate-500"
+                                  ? "text-info"
+                                  : "text-ink-faint"
                           }`}
                         >
                           {dueDateStatus.text}
@@ -767,30 +841,28 @@ const TaskCard = ({
                       )}
                     </dd>
                   </div>
-
-                  <div>
-                    <dt className="text-xs text-slate-500 mb-1">Reference</dt>
-                    <dd className="font-mono text-xs text-slate-700 tabular-nums">
-                      {_id || "N/A"}
-                    </dd>
-                  </div>
-                </dl>
+                </div>
 
                 {deliverables && deliverables.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-semibold text-slate-500 mb-2.5">
+                    <h4 className="mb-2.5 text-[11px] font-extrabold uppercase tracking-wider text-ink-faint">
                       Key Deliverables
                     </h4>
-                    <ul className="space-y-2 text-sm text-slate-700">
+                    <ul className="space-y-2 text-sm text-ink-soft">
                       {deliverables.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
                           <CheckCircle2
                             size={15}
+                            strokeWidth={2.5}
                             className={`mt-0.5 shrink-0 ${
-                              isCompleted ? "text-emerald-600" : "text-slate-300"
+                              isCompleted ? "text-success" : "text-ink-faint"
                             }`}
                           />
-                          <span className={isCompleted ? "line-through text-slate-400" : ""}>
+                          <span
+                            className={
+                              isCompleted ? "text-ink-faint line-through" : ""
+                            }
+                          >
                             {item}
                           </span>
                         </li>
@@ -800,83 +872,87 @@ const TaskCard = ({
                 )}
 
                 {tags && tags.length > 0 && (
-                  <div className="flex items-start gap-2.5 text-xs">
-                    <Tag size={14} className="text-slate-400 mt-0.5 shrink-0" />
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
+                  <div className="flex items-start gap-2 text-xs">
+                    <Tag size={14} className="mt-1 shrink-0 text-ink-faint" />
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {tags.map((tag, index) => (
-                        <React.Fragment key={`${tag}-${index}`}>
-                          <span className="font-medium text-slate-700">{tag}</span>
-                          {index < tags.length - 1 && (
-                            <span aria-hidden="true" className="text-slate-300">
-                              ·
-                            </span>
-                          )}
-                        </React.Fragment>
+                        <span key={`${tag}-${index}`} className="clay-chip">
+                          {tag}
+                        </span>
                       ))}
                     </div>
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200/80">
-                  <div>
-                    <span className="block text-xs text-slate-500 mb-2">
+                <div className="grid grid-cols-1 gap-3 border-t clay-line pt-5 sm:grid-cols-2">
+                  <div className="clay-sm rounded-2xl p-4">
+                    <span className="mb-2 block text-[10px] font-extrabold uppercase tracking-wider text-ink-faint">
                       Assigned Owner
                     </span>
                     {assigneeName ? (
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center overflow-hidden shrink-0 text-xs font-semibold">
+                        <div
+                          className="clay-avatar h-10 w-10 text-sm"
+                          data-tone="violet"
+                        >
                           {assigneePhoto ? (
                             <Image
-                            width={100}
-                            height={100}
+                              width={100}
+                              height={100}
                               alt={assigneeName}
                               src={assigneePhoto}
                               referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
+                              className="h-full w-full object-cover"
                             />
                           ) : (
                             <span>{assigneeInitial}</span>
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900 truncate">
+                          <p className="truncate text-sm font-extrabold text-ink">
                             {assigneeName}
                           </p>
-                          <p className="text-xs text-slate-500 truncate">
-                            {assignee?.role || assignee?.user?.email || assignee?.email || "Project member"}
+                          <p className="truncate text-xs text-ink-faint">
+                            {assignee?.role ||
+                              assignee?.user?.email ||
+                              assignee?.email ||
+                              "Project member"}
                           </p>
                         </div>
                       </div>
                     ) : (
-                      <p className="text-sm text-slate-400">Unassigned</p>
+                      <p className="text-sm text-ink-faint">Unassigned</p>
                     )}
                   </div>
 
-                  <div>
-                    <span className="block text-xs text-slate-500 mb-2">
-                      Created By & Activity
+                  <div className="clay-sm rounded-2xl p-4">
+                    <span className="mb-2 block text-[10px] font-extrabold uppercase tracking-wider text-ink-faint">
+                      Created By &amp; Activity
                     </span>
                     {creatorName ? (
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center overflow-hidden shrink-0 text-xs font-semibold">
+                        <div
+                          className="clay-avatar h-10 w-10 text-sm"
+                          data-tone="blue"
+                        >
                           {creatorPhoto ? (
                             <Image
-                            height={100}
-                            width={100}
+                              width={100}
+                              height={100}
                               alt={creatorName}
                               src={creatorPhoto}
                               referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
+                              className="h-full w-full object-cover"
                             />
                           ) : (
                             <span>{creatorInitial}</span>
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900 truncate">
+                          <p className="truncate text-sm font-extrabold text-ink">
                             {creatorName}
                           </p>
-                          <p className="text-xs text-slate-500 tabular-nums truncate">
+                          <p className="truncate text-xs tabular-nums text-ink-faint">
                             {createdDate ? `Created ${createdDate}` : "Creator"}
                             {updatedDate && updatedDate !== createdDate
                               ? ` · Updated ${updatedDate}`
@@ -885,10 +961,12 @@ const TaskCard = ({
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1.5 text-xs text-slate-500 tabular-nums">
+                      <div className="flex items-center gap-1.5 text-xs tabular-nums text-ink-faint">
                         <Clock size={13} />
                         <span>
-                          {createdDate ? `Created ${createdDate}` : "No timestamp"}
+                          {createdDate
+                            ? `Created ${createdDate}`
+                            : "No timestamp"}
                         </span>
                       </div>
                     )}
@@ -896,52 +974,55 @@ const TaskCard = ({
                 </div>
 
                 {projectTeam.length > 0 && (
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <Users size={14} className="text-slate-400" />
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t clay-line pt-4">
+                    <div className="flex items-center gap-2 text-xs font-bold text-ink-faint">
+                      <Users size={14} />
                       <span>
                         Project Team ({projectTeam.length} accepted{" "}
                         {projectTeam.length === 1 ? "member" : "members"})
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {projectTeam.map((member) => (
-                        <div
-                          key={member._id || member.email || member.name}
-                          className="flex items-center gap-1.5 text-xs text-slate-700"
-                        >
-                          <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center overflow-hidden shrink-0 text-[9px] font-semibold">
-                            {member.photoURL ? (
-                              <Image
-                              height={100}
-                              width={100}
-                                alt={member.name || "Member"}
-                                src={member.photoURL}
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span>
-                                {(member.name || member.email || "?")
-                                  .charAt(0)
-                                  .toUpperCase()}
-                              </span>
-                            )}
-                          </div>
-                          <span className="font-medium">
-                            {member.name || member.email}
-                          </span>
-                        </div>
-                      ))}
+                    <div className="flex items-center gap-2">
+                      <div className="flex -space-x-2">
+                        {projectTeam.map((member, index) => {
+                          const tones = [
+                            "violet",
+                            "blue",
+                            "green",
+                            "amber",
+                            "rose",
+                          ];
+                          return (
+                            <div
+                              key={member._id || member.email || member.name}
+                              className="clay-avatar h-6 w-6 text-[9px] ring-2 ring-[var(--clay-surface-hi)]"
+                              data-tone={tones[index % tones.length]}
+                              title={member.name || member.email || "Member"}
+                            >
+                              {(member.name || member.email || "?")
+                                .charAt(0)
+                                .toUpperCase()}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 )}
+
+                <div className="border-t clay-line pt-5">
+                  <TaskComments
+                    taskId={_id}
+                    members={members}
+                    enabled={isModalOpen}
+                  />
+                </div>
               </div>
             )}
           </div>
 
-          {/* DaisyUI Modal Action Bar */}
-          <div className="modal-action m-0 px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          {/* Modal Action Bar */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t clay-line bg-[color:color-mix(in_srgb,var(--clay-surface-lo)_55%,transparent)] px-5 py-4 sm:px-6">
             {isEditing ? (
               <>
                 <button
@@ -950,14 +1031,14 @@ const TaskCard = ({
                     setFormError(null);
                     setIsEditing(false);
                   }}
-                  className="btn btn-sm btn-ghost text-slate-600"
+                  className="clay-btn clay-btn-sm clay-btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   form={`edit-task-form-${_id}`}
-                  className="btn btn-sm btn-primary"
+                  className="clay-btn clay-btn-sm clay-btn-primary"
                 >
                   Save Changes
                 </button>
@@ -967,10 +1048,8 @@ const TaskCard = ({
                 <button
                   type="button"
                   onClick={() => handleCompleteToggle(!isCompleted)}
-                  className={`btn btn-sm gap-1.5 ${
-                    isCompleted
-                      ? "btn-outline border-slate-300 text-slate-700 hover:bg-slate-200"
-                      : "btn-success text-white"
+                  className={`clay-btn clay-btn-sm gap-1.5 ${
+                    isCompleted ? "clay-btn-ghost" : "clay-btn-success"
                   }`}
                 >
                   {isCompleted ? (
@@ -991,7 +1070,7 @@ const TaskCard = ({
                     <button
                       type="button"
                       onClick={beginEditing}
-                      className="btn btn-sm btn-ghost text-slate-700 gap-1.5"
+                      className="clay-btn clay-btn-sm clay-btn-ghost gap-1.5"
                     >
                       <Edit3 size={14} />
                       <span>Edit</span>
@@ -1000,7 +1079,7 @@ const TaskCard = ({
                   <button
                     type="button"
                     onClick={closeDetailsModal}
-                    className="btn btn-sm btn-neutral"
+                    className="clay-btn clay-btn-sm clay-btn-ghost"
                   >
                     Close
                   </button>
@@ -1009,10 +1088,6 @@ const TaskCard = ({
             )}
           </div>
         </div>
-
-        <form method="dialog" className="modal-backdrop bg-slate-950/45 backdrop-blur-[2px]">
-          <button aria-label="Close modal backdrop">close</button>
-        </form>
       </dialog>
     </>
   );

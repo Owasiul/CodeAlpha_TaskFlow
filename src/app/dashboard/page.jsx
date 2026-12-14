@@ -253,7 +253,7 @@ const Dashboard = () => {
 };
 
   return (
-    <div className="flex min-h-screen bg-white dark:bg-gray-950">
+    <div className="flex min-h-screen bg-[#f9f9ff] dark:bg-[#293040]">
       {/* Sidebar */}
       <aside
         className={`
@@ -263,7 +263,7 @@ const Dashboard = () => {
           top-0 left-0
           h-screen
           w-full md:w-72 lg:w-80
-          bg-white dark:bg-gray-900
+          bg-[#f9f9ff] dark:bg-[#293040]
           
           shadow-md lg:shadow-none
           transition-transform duration-300 ease-in-out
@@ -299,7 +299,7 @@ const Dashboard = () => {
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white dark:bg-gray-900 rounded-lg shadow-md hover:shadow-lg transition-shadow"
+        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-[#f9f9ff] dark:bg-[#343c4e] text-[#141b2b] dark:text-[#edf0ff] border border-[#c7c4d8] dark:border-[#464555] rounded-lg shadow-md hover:shadow-lg transition-shadow"
         aria-label={isOpen ? "Close sidebar" : "Open sidebar"}
       >
         {isOpen ? <X size={24} /> : <Menu size={24} />}

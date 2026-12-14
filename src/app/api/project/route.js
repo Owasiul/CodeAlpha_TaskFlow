@@ -117,11 +117,11 @@ export async function PATCH(request) {
     } else if (!projectId) {
       return Response.json({ error: "project not found" }, { status: 500 });
     }
-
+    
     const updateProject = {
-      status: "closed",
+      status: "completed",
     };
-    return Response.json({ updateProject }, { status: 201 });
+    return Response.json({ ...updateProject }, { status: 201 });
   } catch (error) {
     console.error("Failed to:", error);
     return Response.json({ error: "Failed" }, { status: 500 });

@@ -20,7 +20,7 @@ const MAX_COMMENT_LENGTH = 500;
 const MAX_COMMENTS = 20;
 
 const INPUT_CLASS =
-  "h-10 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:cursor-not-allowed disabled:opacity-60 transition-colors";
+  "h-10 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-sm focus:border-violet-500 dark:focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-500/20 dark:focus:ring-violet-400/25 disabled:cursor-not-allowed disabled:opacity-60 transition-colors";
 
 const LABEL_CLASS =
   "block mb-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300";
@@ -100,13 +100,15 @@ const formatTime = (iso) => {
 };
 
 const SectionHeading = ({ icon, title, badge }) => (
-  <div className="flex items-center gap-2 mb-3">
-    <span className="text-violet-500 dark:text-violet-400">{icon}</span>
+  <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-200 dark:border-slate-700">
+    <span className="flex h-6 w-6 items-center justify-center rounded-md border border-violet-200 dark:border-violet-900/60 bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400">
+      {icon}
+    </span>
     <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
       {title}
     </h4>
     {badge > 0 && (
-      <span className="rounded-full bg-violet-100 dark:bg-violet-950/60 px-1.5 py-0.5 text-[10px] font-medium text-violet-600 dark:text-violet-400">
+      <span className="ml-auto rounded-full border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/60 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-300 tabular-nums">
         {badge}
       </span>
     )}
@@ -125,11 +127,12 @@ const STATUS_OPTIONS = [
   { value: "done", label: "Done", dot: "bg-emerald-500" },
 ];
 
+// changing the project 
 const SegmentControl = ({ value, onChange, options, label }) => (
   <div
     role="radiogroup"
     aria-label={label}
-    className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800"
+    className="grid grid-cols-3 gap-1 p-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800"
   >
     {options.map((opt) => {
       const isActive = value === opt.value;
@@ -142,8 +145,8 @@ const SegmentControl = ({ value, onChange, options, label }) => (
           onClick={() => onChange(opt.value)}
           className={`h-8 rounded-md text-xs font-medium transition-all inline-flex items-center justify-center gap-1.5 ${
             isActive
-              ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
-              : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm border border-slate-300 dark:border-slate-500"
+              : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border border-transparent"
           }`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${opt.dot}`} />
@@ -421,14 +424,24 @@ export const NewTaskModal = ({
       }}
       onClose={handleClose}
       aria-labelledby={titleId}
-      className="modal modal-bottom sm:modal-middle"
+      className="fixed inset-0 m-0 w-full h-full max-w-none max-h-none p-0 border-0 bg-transparent backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm flex items-end sm:items-center justify-center"
     >
+      {/* Backdrop click catcher */}
       <div
-        className="modal-box w-full max-w-2xl p-0 overflow-hidden bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col"
+        className="absolute inset-0"
+        onClick={() => {
+          if (!isSubmitting) dialogRef.current?.close();
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Modal card */}
+      <div
+        className="relative z-10 w-full sm:w-[calc(100%-2rem)] max-w-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl shadow-slate-900/20 dark:shadow-black/40 flex flex-col overflow-hidden"
         style={{ maxHeight: "92vh" }}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-br from-violet-50 via-white to-white dark:from-violet-950/30 dark:via-slate-900 dark:to-slate-900">
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-200 dark:border-slate-700 bg-gradient-to-br from-violet-50 via-white to-white dark:from-violet-950/20 dark:via-slate-900 dark:to-slate-900">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-500 text-white shadow-md shadow-violet-500/20">
               <Sparkles size={18} strokeWidth={2.5} />
@@ -450,7 +463,7 @@ export const NewTaskModal = ({
             onClick={handleClose}
             disabled={isSubmitting}
             aria-label="Close new task modal"
-            className="btn btn-sm btn-circle btn-ghost text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <X size={16} />
           </button>
@@ -462,21 +475,21 @@ export const NewTaskModal = ({
           className="flex flex-1 flex-col min-h-0"
           noValidate
         >
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+          <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-6">
             {error && (
               <div
                 id={errorId}
                 role="alert"
-                className="alert alert-error py-2.5 px-3 text-xs rounded-lg"
+                className="rounded-lg border border-red-300 dark:border-red-800/70 bg-red-50 dark:bg-red-950/30 px-3 py-2.5 text-xs text-red-700 dark:text-red-300"
               >
-                <span>{error}</span>
+                {error}
               </div>
             )}
 
             {!hasProjects && (
               <div
                 role="status"
-                className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200"
+                className="rounded-lg border border-amber-300 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200"
               >
                 No projects available yet. Create a project first to add tasks.
               </div>
@@ -484,14 +497,17 @@ export const NewTaskModal = ({
 
             {/* ---- Task details ---- */}
             <section>
-              <SectionHeading icon={<FileText size={14} />} title="Task details" />
+              <SectionHeading
+                icon={<FileText size={13} />}
+                title="Task details"
+              />
               <div className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between">
                     <label htmlFor={`${baseId}-title`} className={LABEL_CLASS}>
                       Task Title <span className="text-red-500">*</span>
                     </label>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
                       {title.trim().length}/{TASK_TITLE_MAX}
                     </span>
                   </div>
@@ -530,7 +546,7 @@ export const NewTaskModal = ({
                       if (error) setError(null);
                     }}
                     placeholder="Outline milestones, deliverables, and review criteria"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 resize-y"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-sm focus:border-violet-500 dark:focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-500/20 dark:focus:ring-violet-400/25 resize-y transition-colors"
                   />
                 </div>
               </div>
@@ -539,7 +555,7 @@ export const NewTaskModal = ({
             {/* ---- Organization ---- */}
             <section>
               <SectionHeading
-                icon={<Settings2 size={14} />}
+                icon={<Settings2 size={13} />}
                 title="Organization"
               />
               <div className="space-y-4">
@@ -631,25 +647,22 @@ export const NewTaskModal = ({
 
                 <div>
                   <div className="flex items-center justify-between">
-                    <label
-                      htmlFor={`${baseId}-tags`}
-                      className={LABEL_CLASS}
-                    >
+                    <label htmlFor={`${baseId}-tags`} className={LABEL_CLASS}>
                       Tags
                     </label>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
                       {tags.length}/{MAX_TAGS}
                     </span>
                   </div>
                   <div
-                    className={`flex flex-wrap items-center gap-1.5 min-h-10 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 transition-colors focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/20 ${
+                    className={`flex flex-wrap items-center gap-1.5 min-h-10 w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1.5 shadow-sm transition-colors focus-within:border-violet-500 dark:focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-500/20 dark:focus-within:ring-violet-400/25 ${
                       tagLimitReached ? "opacity-70" : ""
                     }`}
                   >
                     {tags.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center gap-1 rounded-md bg-violet-100 dark:bg-violet-950/60 px-2 py-0.5 text-[11px] font-medium text-violet-700 dark:text-violet-300"
+                        className="inline-flex items-center gap-1 rounded-md border border-violet-200 dark:border-violet-800/70 bg-violet-50 dark:bg-violet-950/60 px-2 py-0.5 text-[11px] font-medium text-violet-700 dark:text-violet-300"
                       >
                         {tag}
                         <button
@@ -691,7 +704,7 @@ export const NewTaskModal = ({
             {/* ---- Comments ---- */}
             <section>
               <SectionHeading
-                icon={<MessageSquare size={14} />}
+                icon={<MessageSquare size={13} />}
                 title="Comments"
                 badge={comments.length}
               />
@@ -708,9 +721,9 @@ export const NewTaskModal = ({
                   {comments.map((c) => (
                     <li
                       key={c.id}
-                      className="group flex items-start gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-2.5"
+                      className="group flex items-start gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-2.5"
                     >
-                      <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-600 dark:text-violet-300 text-[10px] font-semibold">
+                      <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-violet-200 dark:border-violet-800 bg-violet-100 dark:bg-violet-950/60 text-violet-600 dark:text-violet-300 text-[10px] font-semibold">
                         A
                       </div>
                       <div className="flex-1 min-w-0">
@@ -734,7 +747,7 @@ export const NewTaskModal = ({
                 </ul>
               )}
 
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 transition-colors focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/20">
+              <div className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 shadow-sm transition-colors focus-within:border-violet-500 dark:focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-500/20 dark:focus-within:ring-violet-400/25">
                 <textarea
                   value={commentDraft}
                   onChange={(e) => setCommentDraft(e.target.value)}
@@ -763,7 +776,7 @@ export const NewTaskModal = ({
                     type="button"
                     onClick={addComment}
                     disabled={!commentDraft.trim() || commentLimitReached}
-                    className="inline-flex items-center gap-1 rounded-md bg-violet-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="inline-flex items-center gap-1 rounded-md border border-violet-600 dark:border-violet-500 bg-violet-600 dark:bg-violet-500 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-violet-700 dark:hover:bg-violet-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     <Send size={11} />
                     Add comment
@@ -774,32 +787,25 @@ export const NewTaskModal = ({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
+          <div className="flex items-center justify-end gap-2 px-5 sm:px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
             <button
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!hasProjects || isSubmitting}
-              className="px-4 py-2 text-xs font-medium rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
+              className="px-4 py-2 text-xs font-medium rounded-lg bg-violet-600 hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-600 text-white shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? "Creating..." : "Create Task"}
             </button>
           </div>
         </form>
       </div>
-
-      <form
-        method="dialog"
-        className="modal-backdrop bg-slate-950/50 backdrop-blur-[2px]"
-      >
-        <button aria-label="Close new task modal backdrop">close</button>
-      </form>
     </dialog>
   );
 };

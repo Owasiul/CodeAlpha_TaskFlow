@@ -5,10 +5,7 @@ import {
   getAcceptedProjectMember,
   isAcceptedProjectMember,
 } from "@/app/lib/projectAccess";
-import {
-  isValidObjectIdString,
-  validateTaskBody,
-} from "@/app/lib/validators";
+import { isValidObjectIdString, validateTaskBody } from "@/app/lib/validators";
 
 function serializeTask(task) {
   return {
@@ -29,14 +26,20 @@ async function getNextTaskOrder(tasks, projectId, status) {
   return (lastTask?.order ?? -1) + 1;
 }
 
+// GET the taskes according to the projects
 export async function GET(request) {
   try {
     const user = await getAuthenticatedUser();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-    const projectId = new URL(request.url).searchParams.get("projectId")?.trim();
+    const projectId = new URL(request.url).searchParams
+      .get("projectId")
+      ?.trim();
     if (!isValidObjectIdString(projectId)) {
-      return Response.json({ error: "A valid projectId is required" }, { status: 400 });
+      return Response.json(
+        { error: "A valid projectId is required" },
+        { status: 400 },
+      );
     }
 
     if (!(await isAcceptedProjectMember(projectId, user.id))) {
@@ -55,12 +58,16 @@ export async function GET(request) {
   }
 }
 
+// POST
 export async function POST(request) {
   try {
     const user = await getAuthenticatedUser();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
     if (!isValidObjectIdString(user.id)) {
-      return Response.json({ error: "Invalid authenticated user" }, { status: 401 });
+      return Response.json(
+        { error: "Invalid authenticated user" },
+        { status: 401 },
+      );
     }
 
     let body;
@@ -76,11 +83,15 @@ export async function POST(request) {
     }
     const { projectId, assigneeId, status } = validation.value;
     if (!projectId) {
-      return Response.json({ error: "A valid projectId is required" }, { status: 422 });
+      return Response.json(
+        { error: "A valid projectId is required" },
+        { status: 422 },
+      );
     }
 
     const access = await getAcceptedProjectMember(projectId, user.id);
-    if (!access) return Response.json({ error: "Project not found" }, { status: 404 });
+    if (!access)
+      return Response.json({ error: "Project not found" }, { status: 404 });
 
     const projectObjectId = new ObjectId(projectId);
     const assignedObjectId = assigneeId ? new ObjectId(assigneeId) : null;
@@ -93,7 +104,10 @@ export async function POST(request) {
       })) &&
       access.project.ownerId !== assigneeId
     ) {
-      return Response.json({ error: "Assignee must be an accepted project member" }, { status: 422 });
+      return Response.json(
+        { error: "Assignee must be an accepted project member" },
+        { status: 422 },
+      );
     }
 
     const tasks = dbConnect("tasks");
@@ -129,9 +143,44 @@ export async function POST(request) {
       });
     }
 
-    return Response.json(serializeTask({ ...task, _id: result.insertedId }), { status: 201 });
+    return Response.json(serializeTask({ ...task, _id: result.insertedId }), {
+      status: 201,
+    });
   } catch (error) {
     console.error("Failed to create task:", error);
     return Response.json({ error: "Failed to create task" }, { status: 500 });
+  }
+}
+
+// PATCH
+export async function PATCH(request) {
+  try {
+    const user = getAuthenticatedUser();
+    const projectId = request.body;
+    if (!user) {
+      return Response.json("user isn't authenticated");
+    }
+    if (!projectId) throw new Error("Project couldn't found");
+
+    const validation = validateTaskBody(body);
+    if (!validation.ok) {
+      return Response.json({ error: validation.error }, { status: 422 });
+    }
+    const updatedTask = {
+      title: validation.value.title,
+      description: validation.value.description,
+      status,
+      priority: validation.value.priority,
+      dueDate: validation.value.dueDate,
+      assigneeId: assignedObjectId,
+      tags: validation.value.tags,
+      photoURL: validation.value.photoURL,
+      updatedAt: now,
+    };
+
+    const result = await tasks.insertOne(updatedTask);
+    return Response.json(result);
+  } catch (error) {
+    return Response.json(error.message);
   }
 }

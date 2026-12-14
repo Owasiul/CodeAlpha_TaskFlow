@@ -62,6 +62,18 @@ async function ensureOwnerMemberRecord(project) {
   );
 }
 
+async function markInvitationNotificationRead({ recipientId, projectId, readAt }) {
+  await dbConnect("notifications").updateMany(
+    {
+      recipientId,
+      projectId,
+      type: "project_invitation",
+      readAt: null,
+    },
+    { $set: { readAt } },
+  );
+}
+
 async function getCallerMembership(project, callerUserId) {
   if (project.ownerId === callerUserId) {
     return { role: "owner", state: "accepted" };
@@ -398,6 +410,14 @@ export async function PATCH(request) {
       { returnDocument: "after" },
     );
 
+    if (state === "accepted" && existingMember.state !== "accepted") {
+      await markInvitationNotificationRead({
+        recipientId: existingMember.userId,
+        projectId: existingMember.projectId,
+        readAt: updates.updatedAt,
+      });
+    }
+
     const targetUser = await dbConnect("users").findOne(
       { _id: existingMember.userId },
       { projection: { password: 0 } },
@@ -482,6 +502,12 @@ export async function DELETE(request) {
     }
 
     await projectMembersCollection.deleteOne({ _id: memberObjectId });
+
+    await markInvitationNotificationRead({
+      recipientId: existingMember.userId,
+      projectId: existingMember.projectId,
+      readAt: new Date(),
+    });
 
     return Response.json(
       { deleted: true, _id: memberId },
