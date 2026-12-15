@@ -108,22 +108,3 @@ export async function GET() {
   }
 }
 
-export async function PATCH(request) {
-  try {
-    const user = await getAuthenticatedUser();
-    const projectId = request.body;
-    if (!user) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
-    } else if (!projectId) {
-      return Response.json({ error: "project not found" }, { status: 500 });
-    }
-    
-    const updateProject = {
-      status: "completed",
-    };
-    return Response.json({ ...updateProject }, { status: 201 });
-  } catch (error) {
-    console.error("Failed to:", error);
-    return Response.json({ error: "Failed" }, { status: 500 });
-  }
-}

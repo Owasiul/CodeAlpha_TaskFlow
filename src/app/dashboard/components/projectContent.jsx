@@ -11,6 +11,7 @@ const TaskContent = ({
   activeProjectId,
   onProjectChange,
   onCreateProject,
+  onProjectComplete,
   tasks = [],
   onCompleteChange,
   members = [],
@@ -96,6 +97,7 @@ const TaskContent = ({
               project={project}
               isActive={String(project._id) === String(activeProjectId)}
               onSelect={() => onProjectChange(String(project._id))}
+              onToggleComplete={onProjectComplete}
             />
           ))}
 

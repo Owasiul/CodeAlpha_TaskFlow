@@ -151,36 +151,3 @@ export async function POST(request) {
     return Response.json({ error: "Failed to create task" }, { status: 500 });
   }
 }
-
-// PATCH
-export async function PATCH(request) {
-  try {
-    const user = getAuthenticatedUser();
-    const projectId = request.body;
-    if (!user) {
-      return Response.json("user isn't authenticated");
-    }
-    if (!projectId) throw new Error("Project couldn't found");
-
-    const validation = validateTaskBody(body);
-    if (!validation.ok) {
-      return Response.json({ error: validation.error }, { status: 422 });
-    }
-    const updatedTask = {
-      title: validation.value.title,
-      description: validation.value.description,
-      status,
-      priority: validation.value.priority,
-      dueDate: validation.value.dueDate,
-      assigneeId: assignedObjectId,
-      tags: validation.value.tags,
-      photoURL: validation.value.photoURL,
-      updatedAt: now,
-    };
-
-    const result = await tasks.insertOne(updatedTask);
-    return Response.json(result);
-  } catch (error) {
-    return Response.json(error.message);
-  }
-}

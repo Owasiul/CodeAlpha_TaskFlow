@@ -5,6 +5,7 @@ import { ToggleTheme } from "./ThemeToggle/Theme";
 import { MenuIcon } from "lucide-react";
 import { Button, Modal, SearchField } from "@heroui/react";
 import Avater from "./Avater/Avater";
+import NotificationBell from "./NotificationBell";
 import { useSession, signOut } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
@@ -135,6 +136,7 @@ const Navbar = () => {
 
           {isLoggedIn ? (
             <div className="flex items-center gap-4">
+              <NotificationBell userId={userId} />
               <div
                 onClick={() => setIsModalOpen(true)}
                 className="cursor-pointer"

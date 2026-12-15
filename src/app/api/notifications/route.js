@@ -20,8 +20,81 @@ export async function GET() {
       .limit(100)
       .toArray();
 
+    const actorIds = [
+      ...new Set(
+        notifications
+          .map((notification) => notification.actorId?.toString())
+          .filter(Boolean),
+      ),
+    ].map((id) => new ObjectId(id));
+    const projectIds = [
+      ...new Set(
+        notifications
+          .map((notification) => notification.projectId?.toString())
+          .filter(Boolean),
+      ),
+    ].map((id) => new ObjectId(id));
+    const taskIds = [
+      ...new Set(
+        notifications
+          .map((notification) => notification.taskId?.toString())
+          .filter(Boolean),
+      ),
+    ].map((id) => new ObjectId(id));
+
+    const [actors, projects, tasks] = await Promise.all([
+      actorIds.length
+        ? dbConnect("users")
+            .find({ _id: { $in: actorIds } })
+            .project({ name: 1, email: 1 })
+            .toArray()
+        : [],
+      projectIds.length
+        ? dbConnect("project")
+            .find({ _id: { $in: projectIds } })
+            .project({ name: 1, title: 1 })
+            .toArray()
+        : [],
+      taskIds.length
+        ? dbConnect("tasks")
+            .find({ _id: { $in: taskIds } })
+            .project({ title: 1 })
+            .toArray()
+        : [],
+    ]);
+
+    const actorNames = new Map(
+      actors.map((actor) => [
+        actor._id.toString(),
+        actor.name || actor.email || "A teammate",
+      ]),
+    );
+    const projectNames = new Map(
+      projects.map((project) => [
+        project._id.toString(),
+        project.name || project.title || "a project",
+      ]),
+    );
+    const taskTitles = new Map(
+      tasks.map((task) => [task._id.toString(), task.title || "a task"]),
+    );
+
     return Response.json(
-      notifications.map((notification) => ({ ...notification, _id: notification._id.toString() })),
+      notifications.map((notification) => ({
+        _id: notification._id.toString(),
+        type: notification.type,
+        readAt: notification.readAt,
+        createdAt: notification.createdAt,
+        actorName: notification.actorId
+          ? actorNames.get(notification.actorId.toString()) || "A teammate"
+          : "A teammate",
+        projectName: notification.projectId
+          ? projectNames.get(notification.projectId.toString()) || "a project"
+          : null,
+        taskTitle: notification.taskId
+          ? taskTitles.get(notification.taskId.toString()) || "a task"
+          : null,
+      })),
     );
   } catch (error) {
     console.error("Failed to fetch notifications:", error);

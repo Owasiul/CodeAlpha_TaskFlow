@@ -1,20 +1,84 @@
+import { getAuthenticatedUser } from "@/app/lib/auth";
 import { dbConnect } from "@/app/lib/dbConnect";
-import { ObjectId } from "mongodb";
-
-const projectCollection = dbConnect("project");
+import { getAcceptedProjectMember } from "@/app/lib/projectAccess";
+import { isValidObjectIdString } from "@/app/lib/validators";
 
 export async function GET(request, { params }) {
-  const { id } = await params;
-  const query = { _id: new ObjectId(id) };
-  if (!ObjectId.isValid(id)) {
-    return Response.json({ message: "Invalid user id" }, { status: 400 });
+  try {
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    if (!isValidObjectIdString(id)) {
+      return Response.json({ error: "Invalid project id" }, { status: 400 });
+    }
+
+    const access = await getAcceptedProjectMember(id, user.id);
+    if (!access) {
+      return Response.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    return Response.json(access.project);
+  } catch (error) {
+    console.error("Failed to fetch project:", error);
+    return Response.json({ error: "Failed to fetch project" }, { status: 500 });
   }
+}
+export async function PATCH(request, { params }) {
+  try {
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const result = await projectCollection.findOne(query);
+    const { id } = await params;
+    if (!isValidObjectIdString(id)) {
+      return Response.json({ error: "Invalid project id" }, { status: 400 });
+    }
 
-  if (!result) {
-    return Response.json({ message: "project is not found" }, { status: 404 });
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
+    if (body?.status !== "open" && body?.status !== "completed") {
+      return Response.json(
+        { error: "Status must be open or completed" },
+        { status: 422 },
+      );
+    }
+
+    const access = await getAcceptedProjectMember(id, user.id);
+    if (!access) {
+      return Response.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    const projects = dbConnect("project");
+    await projects.updateOne(
+      { _id: access?.project?._id },
+      { $set: { status: body.status, updatedAt: new Date() } },
+    );
+    const updatedProject = await projects.findOne({
+      _id: access.project._id,
+    });
+
+    if (!updatedProject) {
+      return Response.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    return Response.json({
+      ...updatedProject,
+      _id: updatedProject._id.toString(),
+    });
+  } catch (error) {
+    console.error("Failed to update project:", error);
+    return Response.json(
+      { error: "Failed to update project" },
+      { status: 500 },
+    );
   }
-
-  return Response.json(result);
 }

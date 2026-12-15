@@ -7,7 +7,7 @@ import SideBar from "./components/SideBar";
 import { Menu, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { useSession } from "next-auth/react";
-import TaskContent from "./components/TaskContent";
+import TaskContent from "./components/projectContent";
 import DashboardStats from "./components/DashboardStats";
 import DashboardSidebar from "./components/DashboardSidebar";
 
@@ -238,6 +238,33 @@ const Dashboard = () => {
     return true;
   };
 
+  const handleProjectComplete = async (project, isComplete) => {
+    try {
+      const response = await fetch(
+        `/api/project/${encodeURIComponent(project._id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: isComplete ? "completed" : "open",
+          }),
+        },
+      );
+      const result = await response.json();
+
+      if (!response.ok) {
+        toast.error(result?.error || "Failed to update project status");
+        return;
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["project", userID] });
+      toast.success(isComplete ? "Project completed" : "Project reopened");
+    } catch (error) {
+      console.error("Failed to update project status:", error);
+      toast.error("Failed to update project status");
+    }
+  };
+
   const handleUpdateTask = async (taskId, patch) => {
   const response = await fetch(`/api/tasks/${taskId}`, {
     method: "PATCH",
@@ -327,6 +354,7 @@ const Dashboard = () => {
                 activeProjectId={selectedProjectId}
                 onProjectChange={setActiveProjectId}
                 onCreateProject={handleCreateProject}
+                onProjectComplete={handleProjectComplete}
                 tasks={tasks}
                 onCompleteChange={handleTaskComplete}
                 members={members}
