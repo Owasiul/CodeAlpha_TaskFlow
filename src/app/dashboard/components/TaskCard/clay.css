@@ -3,9 +3,9 @@
     color-scheme: light;
 
     --clay-bg: #eeeaf2;
-    --wash-1: #f5ddd5;
-    --wash-2: #e7def8;
-    --wash-3: #d9eee4;
+    --wash-1: #f8e8cf;
+    --wash-2: #eee8fb;
+    --wash-3: #e0f1e6;
 
     --clay-surface-hi: #fcfdff;
     --clay-surface-lo: #edf1f8;
@@ -34,9 +34,9 @@
     color-scheme: dark;
 
     --clay-bg: #293040;
-    --wash-1: #30374a;
-    --wash-2: #34324b;
-    --wash-3: #293a38;
+    --wash-1: #38372f;
+    --wash-2: #3a374d;
+    --wash-3: #2f4037;
 
     --clay-surface-hi: #343c4e;
     --clay-surface-lo: #293040;

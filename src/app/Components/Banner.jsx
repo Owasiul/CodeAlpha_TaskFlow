@@ -3,7 +3,7 @@ import React from "react";
 
 const Banner = () => {
   return (
-    <div className="bg-[#f9f9ff] dark:bg-[#e0e0ff] rounded px-5 py-10 flex flex-col items-center gap-5 h-96 text-violet-800 dark:text-pink-400">
+    <div className="rounded px-5 py-10 flex flex-col items-center gap-5 h-96 text-violet-800 dark:text-pink-400">
       <div className="flex flex-col justify-center items-center mx-auto gap-5">
         <h1 className="md:text-5xl text-3xl font-bold text-center">
           Organize tasks, notes, and projects effortlessly.
