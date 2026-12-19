@@ -1,12 +1,43 @@
 "use client";
-import React, { useState } from "react";
+
+import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import { Button, Modal } from "@heroui/react";
-import { Plus } from "lucide-react";
-import TaskCard from "./TaskCard/TaskCard";
+import {
+  ArrowUpDown,
+  CalendarDays,
+  CheckCircle2,
+  Edit3,
+  Filter,
+  Kanban,
+  LayoutList,
+  Plus,
+  Users,
+} from "lucide-react";
+import KanbanBoard from "./KanbanBoard";
 import ProjectCard from "./projectCard/ProjectCard";
-import Masonry from "react-masonry-css";
+import DashboardStats from "./DashboardStats";
+import DashboardSidebar from "./DashboardSidebar";
+import Calander from "./Calander";
+import TeamMembers from "./TeamMembers";
+
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
+const SORT_LABELS = {
+  priority: "Priority",
+  dueDate: "Due Date",
+  title: "Title",
+  order: "Manual",
+};
+
+const AVATAR_TONES = [
+  "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300",
+  "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+  "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
+];
 
 const TaskContent = ({
+  session,
   projects = [],
   activeProjectId,
   onProjectChange,
@@ -14,22 +45,104 @@ const TaskContent = ({
   onProjectComplete,
   tasks = [],
   onCompleteChange,
+  onStatusChange,
+  onUpdateTask,
   members = [],
+  activeView = "board",
+  onViewChange,
+  onOpenNewTask,
+  isProjectDialogOpen,
+  onProjectDialogOpenChange,
+  onToggleTeamPanel,
+  searchQuery = "",
+  onlyMine = false,
+  onToggleOnlyMine,
 }) => {
-  const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
+  const [internalProjectModal, setInternalProjectModal] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
   const [isCreatingProject, setIsCreatingProject] = useState(false);
-  const breakpointColumnsObj = {
-    default: 3,
-    1100: 3,
-    700: 2,
-    500: 1,
-  };
+
+  const [sortBy, setSortBy] = useState("priority");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+
+  const projectModalOpen =
+    typeof isProjectDialogOpen === "boolean"
+      ? isProjectDialogOpen
+      : internalProjectModal;
+  const setProjectModalOpen =
+    onProjectDialogOpenChange || setInternalProjectModal;
 
   const activeProject = projects.find(
     (project) => String(project._id) === String(activeProjectId),
   );
+  const isProjectCompleted = activeProject?.status === "completed";
+
+  const currentUserId = session?.user?._id ? String(session.user._id) : "";
+  const acceptedMembers = members.filter(
+    (member) => !member.state || member.state === "accepted",
+  );
+
+  const filteredTasks = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    const list = tasks.filter((task) => {
+      if (query) {
+        const title = (task.title || "").toLowerCase();
+        const desc = (task.description || "").toLowerCase();
+        const tagMatch = (task.tags || []).some((tag) =>
+          String(tag).toLowerCase().includes(query),
+        );
+        if (!title.includes(query) && !desc.includes(query) && !tagMatch) {
+          return false;
+        }
+      }
+
+      if (priorityFilter !== "all") {
+        if ((task.priority || "medium").toLowerCase() !== priorityFilter) {
+          return false;
+        }
+      }
+
+      if (onlyMine && currentUserId) {
+        if (String(task.assigneeId || "") !== currentUserId) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (sortBy === "dueDate") {
+        const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+        const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+        return dateA - dateB;
+      }
+      if (sortBy === "priority") {
+        const rankA = PRIORITY_RANK[(a.priority || "medium").toLowerCase()] ?? 1;
+        const rankB = PRIORITY_RANK[(b.priority || "medium").toLowerCase()] ?? 1;
+        return rankA - rankB;
+      }
+      if (sortBy === "title") {
+        return (a.title || "").localeCompare(b.title || "");
+      }
+      return (a.order ?? 0) - (b.order ?? 0);
+    });
+
+    return sorted;
+  }, [tasks, searchQuery, priorityFilter, onlyMine, currentUserId, sortBy]);
+
+  const counts = useMemo(() => {
+    const total = tasks.length;
+    const done = tasks.filter((t) => t.isComplete || t.status === "done").length;
+    const inProgress = tasks.filter(
+      (t) => !t.isComplete && t.status === "in_progress",
+    ).length;
+    const todo = Math.max(0, total - done - inProgress);
+    return { total, todo, inProgress, done };
+  }, [tasks]);
 
   const handleProjectSubmit = async (event) => {
     event.preventDefault();
@@ -44,7 +157,7 @@ const TaskContent = ({
       if (created) {
         setProjectName("");
         setProjectDescription("");
-        setIsProjectDialogOpen(false);
+        setProjectModalOpen(false);
       }
     } finally {
       setIsCreatingProject(false);
@@ -52,137 +165,419 @@ const TaskContent = ({
   };
 
   return (
-    <div>
-      {/* Projects header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-[#141b2b] dark:text-[#edf0ff]">
-            Active Projects
-          </h2>
-          <p className="text-sm text-[#777587] dark:text-[#b7bfd2] mt-0.5">
-            Manage and track your ongoing projects.
-          </p>
-        </div>
-        <Button
-          onPress={() => setIsProjectDialogOpen(true)}
-          className="self-start sm:self-auto flex items-center gap-2 bg-[#3525cd] hover:bg-[#4f46e5] text-white px-4 py-2.5 rounded-xl font-medium transition-colors"
-        >
-          <Plus size={16} />
-          Create Project
-        </Button>
-      </div>
+    <div className="flex flex-1 flex-col">
+      {/* Board Header & Controls matching TaskFlow HTML */}
+      <div className="flex flex-col gap-4 border-b border-[var(--tf-border)] bg-[var(--tf-surface)] px-4 py-5 sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-[24px] font-bold tracking-tight text-[var(--tf-ink)]">
+                {activeView === "overview"
+                  ? "Dashboard Overview"
+                  : activeView === "calendar"
+                    ? "Calendar"
+                    : activeView === "analytics"
+                      ? "Analytics"
+                      : activeView === "settings"
+                        ? "Board Settings"
+                        : activeProject?.name ||
+                          activeProject?.title ||
+                          "Select a Board"}
+              </h1>
+              {activeProject && activeView === "board" && (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    isProjectCompleted
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "bg-[var(--tf-primary-soft)]/70 text-[var(--tf-primary-soft-ink)]"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isProjectCompleted
+                        ? "bg-emerald-500"
+                        : "bg-[var(--tf-primary)]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {isProjectCompleted ? "Completed" : "Active"}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-[13px] text-[var(--tf-ink-soft)]">
+              {activeProject?.description ||
+                "Organize deliverables, track progress across columns, and collaborate with your team."}
+            </p>
+          </div>
 
-      {/* Projects grid */}
-      {projects.length === 0 ? (
-        <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-10 text-center">
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            You don&apos;t have any projects yet.
-          </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Create a project to start adding and assigning tasks.
-          </p>
-          <Button
-            onPress={() => setIsProjectDialogOpen(true)}
-            className="mt-4 inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-xl text-sm font-medium"
-          >
-            <Plus size={16} />
-            Create your first project
-          </Button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-          {projects.map((project) => (
-            <ProjectCard
-              key={project._id}
-              project={project}
-              isActive={String(project._id) === String(activeProjectId)}
-              onSelect={() => onProjectChange(String(project._id))}
-              onToggleComplete={onProjectComplete}
-            />
-          ))}
+          {/* Team Avatars & Board Actions */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {acceptedMembers.length > 0 && (
+              <div className="mr-1 flex -space-x-2">
+                {acceptedMembers.slice(0, 3).map((member, index) => {
+                  const name =
+                    member?.user?.name ||
+                    member?.user?.email ||
+                    member?.name ||
+                    "Member";
+                  const photo =
+                    member?.user?.photoURL || member?.photoURL || null;
+                  const initial = name.charAt(0).toUpperCase();
+                  return (
+                    <div
+                      key={member._id || member.userId || index}
+                      title={name}
+                      className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-[var(--tf-surface)] text-[11px] font-semibold ${AVATAR_TONES[index % AVATAR_TONES.length]}`}
+                    >
+                      {photo ? (
+                        <Image
+                          width={28}
+                          height={28}
+                          unoptimized
+                          src={photo}
+                          alt={name}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span>{initial}</span>
+                      )}
+                    </div>
+                  );
+                })}
+                {acceptedMembers.length > 3 && (
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--tf-surface)] bg-[var(--tf-bg)] text-[10px] font-semibold text-[var(--tf-ink-soft)]">
+                    +{acceptedMembers.length - 3}
+                  </div>
+                )}
+              </div>
+            )}
 
-          <button
-            type="button"
-            onClick={() => setIsProjectDialogOpen(true)}
-            className="min-h-36 w-full flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-gray-300 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-violet-500 hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-          >
-            <span className="p-2.5 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-300">
-              <Plus size={18} />
-            </span>
-            <span className="text-sm font-semibold">New Project</span>
-            <span className="text-xs">Start from scratch</span>
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setProjectModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tf-border)] bg-[var(--tf-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--tf-ink-soft)] transition-colors hover:bg-[var(--tf-bg)] hover:text-[var(--tf-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tf-primary)]"
+            >
+              <Edit3 size={14} aria-hidden="true" />
+              New Board
+            </button>
 
-      {/* Tasks header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-10 mb-5">
-        <div>
-          <h2 className="text-2xl font-bold text-[#141b2b] dark:text-[#edf0ff]">
-            Tasks
-          </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            {activeProject
-              ? `Tasks in ${activeProject.name || activeProject.title || "project"}`
-              : "Select a project to see its tasks."}
-          </p>
+            <button
+              type="button"
+              onClick={() => onToggleTeamPanel?.()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tf-border)] bg-[var(--tf-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--tf-ink-soft)] transition-colors hover:bg-[var(--tf-bg)] hover:text-[var(--tf-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tf-primary)]"
+            >
+              <Users size={14} aria-hidden="true" />
+              Team
+            </button>
+          </div>
         </div>
 
-        {projects.length > 0 && (
-          <select
-            aria-label="Select project"
-            value={activeProjectId ?? ""}
-            onChange={(event) => onProjectChange(event.target.value)}
-            className="self-start sm:self-auto px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500"
-          >
-            {projects.map((project) => (
-              <option key={project._id} value={String(project._id)}>
-                {project.name || project.title || "Untitled Project"}
-              </option>
-            ))}
-          </select>
+        {/* View Switcher & Filters */}
+        {(activeView === "board" ||
+          activeView === "list" ||
+          activeView === "timeline") && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div
+              role="tablist"
+              aria-label="Task view modes"
+              className="inline-flex items-center rounded-lg border border-[var(--tf-border)] bg-[var(--tf-bg)] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === "board"}
+                onClick={() => onViewChange?.("board")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[12px] transition-colors ${
+                  activeView === "board"
+                    ? "bg-[var(--tf-surface)] font-semibold text-[var(--tf-ink)] shadow-sm"
+                    : "font-medium text-[var(--tf-ink-soft)] hover:text-[var(--tf-ink)]"
+                }`}
+              >
+                <Kanban size={14} aria-hidden="true" />
+                myTasks
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === "list"}
+                onClick={() => onViewChange?.("list")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[12px] transition-colors ${
+                  activeView === "list"
+                    ? "bg-[var(--tf-surface)] font-semibold text-[var(--tf-ink)] shadow-sm"
+                    : "font-medium text-[var(--tf-ink-soft)] hover:text-[var(--tf-ink)]"
+                }`}
+              >
+                <LayoutList size={14} aria-hidden="true" />
+                List
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === "timeline"}
+                onClick={() => onViewChange?.("timeline")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[12px] transition-colors ${
+                  activeView === "timeline"
+                    ? "bg-[var(--tf-surface)] font-semibold text-[var(--tf-ink)] shadow-sm"
+                    : "font-medium text-[var(--tf-ink-soft)] hover:text-[var(--tf-ink)]"
+                }`}
+              >
+                <CalendarDays size={14} aria-hidden="true" />
+                Timeline
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {onlyMine && (
+                <button
+                  type="button"
+                  onClick={() => onToggleOnlyMine?.(false)}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--tf-primary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--tf-primary-soft-ink)] hover:opacity-80"
+                >
+                  Assigned to me ×
+                </button>
+              )}
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[var(--tf-ink-soft)] transition-colors hover:bg-[var(--tf-bg)]">
+                <Filter size={14} aria-hidden="true" />
+                <select
+                  aria-label="Filter by priority"
+                  value={priorityFilter}
+                  onChange={(event) => setPriorityFilter(event.target.value)}
+                  className="cursor-pointer bg-transparent text-[12px] font-medium text-[var(--tf-ink-soft)] focus:outline-none"
+                >
+                  <option value="all">Filter</option>
+                  <option value="high">High Priority</option>
+                  <option value="medium">Medium Priority</option>
+                  <option value="low">Low Priority</option>
+                </select>
+              </label>
+
+              <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[var(--tf-ink-soft)] transition-colors hover:bg-[var(--tf-bg)]">
+                <ArrowUpDown size={14} aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  Sort: {SORT_LABELS[sortBy]}
+                </span>
+                <select
+                  aria-label="Sort tasks"
+                  value={sortBy}
+                  onChange={(event) => setSortBy(event.target.value)}
+                  className="cursor-pointer bg-transparent text-[12px] font-medium text-[var(--tf-ink-soft)] focus:outline-none sm:absolute sm:inset-0 sm:h-full sm:w-full sm:opacity-0"
+                >
+                  <option value="priority">Priority</option>
+                  <option value="dueDate">Due Date</option>
+                  <option value="title">Title</option>
+                  <option value="order">Manual</option>
+                </select>
+              </label>
+            </div>
+          </div>
         )}
       </div>
 
-      {/* Tasks grid */}
-      {!activeProjectId ? (
-        <div className="border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          Create or select a project to view its tasks.
-        </div>
-      ) : tasks.length === 0 ? (
-        <div className="border border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center">
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            No tasks in this project yet.
-          </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Use the &quot;New Task&quot; button in the sidebar to add one.
-          </p>
-        </div>
-      ) : (
-        <Masonry
-          breakpointCols={breakpointColumnsObj}
-          className="flex w-auto -ml-5"
-          columnClassName="pl-5 bg-clip-padding flex flex-col gap-5"
-        >
-          {tasks.map((task) => (
-            <TaskCard
-              key={task._id}
-              job={task}
-              members={members}
-              onCompleteChange={onCompleteChange}
-            />
-          ))}
-        </Masonry>
-      )}
+      {/* Main Content Body */}
+      <div className="flex-1 p-4 sm:p-6">
+        {activeView === "overview" ? (
+          <div className="space-y-6">
+            <DashboardStats tasks={tasks} />
 
-      {/* Create project modal */}
-      <Modal isOpen={isProjectDialogOpen} onOpenChange={setIsProjectDialogOpen}>
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
+              <div className="xl:col-span-3">
+                <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="text-lg font-bold text-[var(--tf-ink)]">
+                      Active Boards
+                    </h2>
+                    <p className="text-xs text-[var(--tf-ink-soft)]">
+                      Select a board to open its Kanban workflow.
+                    </p>
+                  </div>
+                  <Button
+                    onPress={() => setProjectModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 self-start rounded-lg bg-[var(--tf-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--tf-primary-hover)]"
+                  >
+                    <Plus size={15} />
+                    Create Board
+                  </Button>
+                </div>
+
+                {projects.length === 0 ? (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-dashed border-[var(--tf-border)] bg-[var(--tf-surface)] p-10 text-center"
+                  >
+                    <p className="text-sm font-semibold text-[var(--tf-ink)]">
+                      No boards yet
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--tf-ink-soft)]">
+                      Create your first board to organize tasks into To Do, In
+                      Progress, and Done.
+                    </p>
+                    <Button
+                      onPress={() => setProjectModalOpen(true)}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--tf-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--tf-primary-hover)]"
+                    >
+                      <Plus size={15} />
+                      Create first board
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {projects.map((project) => (
+                      <ProjectCard
+                        key={project._id}
+                        project={project}
+                        isActive={String(project._id) === String(activeProjectId)}
+                        onSelect={() => {
+                          onProjectChange(String(project._id));
+                          onViewChange?.("board");
+                        }}
+                        onToggleComplete={onProjectComplete}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="xl:col-span-1">
+                <DashboardSidebar projects={projects} session={session} />
+              </div>
+            </div>
+          </div>
+        ) : activeView === "calendar" ? (
+          <div className="mx-auto max-w-4xl">
+            <Calander />
+          </div>
+        ) : activeView === "analytics" ? (
+          <div className="space-y-6">
+            <DashboardStats tasks={tasks} />
+            <div className="rounded-xl border border-[var(--tf-border)] bg-[var(--tf-surface)] p-5">
+              <h2 className="mb-4 text-sm font-semibold text-[var(--tf-ink)]">
+                Task Distribution
+              </h2>
+              <div className="space-y-3">
+                {[
+                  {
+                    label: "To Do",
+                    value: counts.todo,
+                    color: "bg-[var(--tf-outline)]",
+                  },
+                  {
+                    label: "In Progress",
+                    value: counts.inProgress,
+                    color: "bg-[var(--tf-primary)]",
+                  },
+                  {
+                    label: "Done",
+                    value: counts.done,
+                    color: "bg-emerald-500",
+                  },
+                ].map((item) => {
+                  const pct =
+                    counts.total > 0
+                      ? Math.round((item.value / counts.total) * 100)
+                      : 0;
+                  return (
+                    <div key={item.label}>
+                      <div className="mb-1 flex justify-between text-xs font-medium text-[var(--tf-ink-soft)]">
+                        <span>{item.label}</span>
+                        <span className="tabular-nums">
+                          {item.value} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--tf-bg)]">
+                        <div
+                          className={`h-full rounded-full transition-all ${item.color}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ) : activeView === "settings" ? (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="rounded-xl border border-[var(--tf-border)] bg-[var(--tf-surface)] p-5">
+              <h2 className="text-sm font-semibold text-[var(--tf-ink)]">
+                Active Board Status
+              </h2>
+              <p className="mt-1 text-xs text-[var(--tf-ink-soft)]">
+                {activeProject
+                  ? `Manage "${activeProject.name || activeProject.title}"`
+                  : "Select or create a board first."}
+              </p>
+              {activeProject && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onProjectComplete?.(activeProject, !isProjectCompleted)
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tf-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--tf-primary-hover)]"
+                  >
+                    <CheckCircle2 size={14} />
+                    {isProjectCompleted
+                      ? "Reopen Board"
+                      : "Mark Board Completed"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProjectModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tf-border)] px-3.5 py-2 text-xs font-semibold text-[var(--tf-ink-soft)] hover:bg-[var(--tf-bg)]"
+                  >
+                    <Plus size={14} />
+                    New Board
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <TeamMembers projects={projects} session={session} />
+          </div>
+        ) : !activeProjectId ? (
+          <div
+            role="status"
+            className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--tf-border)] bg-[var(--tf-surface)] p-12 text-center"
+          >
+            <Kanban size={36} className="mb-3 text-[var(--tf-outline)]" />
+            <p className="text-sm font-semibold text-[var(--tf-ink)]">
+              Create your first board to start tracking tasks
+            </p>
+            <p className="mt-1 text-xs text-[var(--tf-ink-soft)]">
+              Organize tasks across To Do, In Progress, and Done columns.
+            </p>
+            <Button
+              onPress={() => setProjectModalOpen(true)}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--tf-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--tf-primary-hover)]"
+            >
+              <Plus size={15} />
+              Create Board
+            </Button>
+          </div>
+        ) : (
+          <KanbanBoard
+            tasks={filteredTasks}
+            members={members}
+            viewMode={activeView}
+            showCovers
+            onStatusChange={onStatusChange}
+            onCompleteChange={onCompleteChange}
+            onUpdateTask={onUpdateTask}
+            onOpenNewTask={onOpenNewTask}
+          />
+        )}
+      </div>
+
+      {/* Create Board Modal */}
+      <Modal isOpen={projectModalOpen} onOpenChange={setProjectModalOpen}>
         <Modal.Backdrop>
           <Modal.Container size="sm">
-            <Modal.Dialog aria-label="Create project">
+            <Modal.Dialog aria-label="Create board">
               <Modal.CloseTrigger />
               <Modal.Header className="border-b border-gray-200 dark:border-gray-700">
-                Create New Project
+                Create New Board
               </Modal.Header>
               <Modal.Body className="p-4">
                 <form onSubmit={handleProjectSubmit} className="space-y-4">
@@ -191,7 +586,7 @@ const TaskContent = ({
                       htmlFor="project-name"
                       className="text-xs font-medium text-gray-700 dark:text-gray-300"
                     >
-                      Project Name
+                      Board Name
                     </label>
                     <input
                       id="project-name"
@@ -200,8 +595,8 @@ const TaskContent = ({
                       maxLength={100}
                       value={projectName}
                       onChange={(event) => setProjectName(event.target.value)}
-                      placeholder="e.g., Website Redesign"
-                      className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+                      placeholder="e.g., Product Roadmap"
+                      className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                     />
                   </div>
 
@@ -220,25 +615,25 @@ const TaskContent = ({
                       onChange={(event) =>
                         setProjectDescription(event.target.value)
                       }
-                      placeholder="What is this project about?"
-                      className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"
+                      placeholder="What is this board about?"
+                      className="resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                     />
                   </div>
 
                   <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => setIsProjectDialogOpen(false)}
-                      className="px-4 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+                      onClick={() => setProjectModalOpen(false)}
+                      className="rounded-lg px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={isCreatingProject || !projectName.trim()}
-                      className="px-4 py-2 text-xs font-medium bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white rounded-lg"
+                      className="rounded-lg bg-[var(--tf-primary)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--tf-primary-hover)] disabled:opacity-50"
                     >
-                      {isCreatingProject ? "Creating..." : "Create Project"}
+                      {isCreatingProject ? "Creating..." : "Create Board"}
                     </button>
                   </div>
                 </form>

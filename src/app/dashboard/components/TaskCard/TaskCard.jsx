@@ -138,12 +138,45 @@ const getProjectMembers = (projectId, members) =>
     return Boolean(memberUserId(member));
   });
 
+const TAG_TONES = [
+  "bg-[#fce7f3] text-[#be185d] dark:bg-pink-500/20 dark:text-pink-300",
+  "bg-[#ffedd5] text-[#c2410c] dark:bg-orange-500/20 dark:text-orange-300",
+  "bg-[#e0f2fe] text-[#0369a1] dark:bg-sky-500/20 dark:text-sky-300",
+  "bg-[#f3e8ff] text-[#7e22ce] dark:bg-purple-500/20 dark:text-purple-300",
+  "bg-[#dcfce7] text-[#15803d] dark:bg-emerald-500/20 dark:text-emerald-300",
+];
+
+const getTagTone = (label = "") => {
+  let hash = 0;
+  for (let i = 0; i < label.length; i += 1) {
+    hash = (hash * 31 + label.charCodeAt(i)) % TAG_TONES.length;
+  }
+  return TAG_TONES[Math.abs(hash) % TAG_TONES.length];
+};
+
+const formatShortDate = (value) => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+};
+
 const TaskCard = ({
   job = {},
   onCompleteChange,
   onUpdateTask,
   onEdit,
   members = [],
+  variant = "default",
+  draggable = false,
+  isDragging = false,
+  onDragStart,
+  onDragEnd,
+  showCovers = true,
 }) => {
   const {
     _id = "",
@@ -316,8 +349,206 @@ const TaskCard = ({
           ? "info"
           : undefined;
 
+  const isKanban = variant === "kanban";
+  const shortDueDate = formatShortDate(dueDate);
+  const taskCode = _id ? `TF-${String(_id).slice(-4).toUpperCase()}` : "TF-NEW";
+  const isDueToday = dueDateStatus?.text === "Today";
+  const isOverdue = dueDateStatus?.color === "danger";
+  const isHighlightedProgress =
+    statusKey === "in_progress" && (priorityKey === "high" || isDueToday || isOverdue);
+
   return (
     <>
+      {isKanban ? (
+        <article
+          data-testid={`task-card-${_id}`}
+          data-completed={isCompleted ? "true" : "false"}
+          draggable={draggable}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          onClick={() => openDetailsModal(false)}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          className={`clay-card clay-kanban-card group flex w-full cursor-grab flex-col gap-3 p-4 transition-all active:cursor-grabbing ${
+            isDragging
+              ? "scale-[1.02] opacity-75 ring-2 ring-[var(--clay-accent)]/40"
+              : isCompleted
+                ? ""
+                : isHighlightedProgress
+                  ? "clay-kanban-card--highlighted"
+                  : ""
+          }`}
+        >
+          {/* Top Row: Badges + Task Code */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {!isCompleted && priorityKey === "high" && (
+                <span className="clay-alert clay-alert-error inline-flex items-center gap-1 px-2 py-0.5 text-[11px]">
+                  <Flag size={11} aria-hidden="true" />
+                  High Priority
+                </span>
+              )}
+              {!isCompleted && (isDueToday || isOverdue) && (
+                <span className="clay-alert clay-alert-warn inline-flex items-center gap-1 px-2 py-0.5 text-[11px]">
+                  <Clock size={11} aria-hidden="true" />
+                  {isOverdue ? "Overdue" : "Due Today"}
+                </span>
+              )}
+              {tags && tags.length > 0 ? (
+                tags.slice(0, 2).map((tag, index) => (
+                  <span
+                    key={`${tag}-${index}`}
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      isCompleted
+                        ? "clay-chip clay-chip-done"
+                        : getTagTone(tag)
+                    }`}
+                  >
+                    {tag}
+                  </span>
+                ))
+              ) : (
+                (isCompleted || (priorityKey !== "high" && !isDueToday && !isOverdue)) && (
+                  <span className={`clay-chip ${currentPriority.chip}`}>
+                    {currentPriority.label}
+                  </span>
+                )
+              )}
+            </div>
+            <span className="shrink-0 text-[11px] font-medium tabular-nums text-[var(--clay-ink-faint)]">
+              {taskCode}
+            </span>
+          </div>
+
+          {/* Middle Row: Checkbox + Title & Description */}
+          <div className="flex items-start gap-2.5">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={isCompleted}
+              aria-label={`Mark "${title || "task"}" ${isCompleted ? "incomplete" : "complete"}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCompleteToggle(!isCompleted);
+              }}
+              className="clay-check mt-0.5"
+            >
+              {isCompleted && <Check size={11} strokeWidth={3.2} aria-hidden="true" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openDetailsModal(false);
+              }}
+              className="min-w-0 flex-1 rounded text-left text-[var(--clay-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--clay-accent)]"
+            >
+              <h3
+                className={`mb-1 text-[14px] leading-snug line-clamp-2 ${
+                  isCompleted
+                    ? "font-medium text-[var(--clay-ink-soft)] line-through"
+                    : "font-semibold text-[var(--clay-ink)] group-hover:text-[var(--clay-accent-deep)]"
+                }`}
+              >
+                {title || "Untitled Task"}
+              </h3>
+              {description && (
+                <p
+                  className={`text-[12px] leading-relaxed line-clamp-2 ${
+                    isCompleted
+                      ? "text-[var(--clay-ink-soft)]/80"
+                      : "text-[var(--clay-ink-soft)]"
+                  }`}
+                >
+                  {description}
+                </p>
+              )}
+            </button>
+          </div>
+
+          {/* Optional Cover Image */}
+          {showCovers && hasVisibleImage && (
+            <div className="relative h-32 w-full overflow-hidden rounded-2xl bg-[var(--clay-surface-lo)] ring-1 ring-[var(--clay-line)]">
+              <Image
+                fill
+                unoptimized
+                src={photoURL}
+                alt={title || "Task cover"}
+                referrerPolicy="no-referrer"
+                onError={() => setFailedImageUrl(photoURL)}
+                sizes="(max-width: 768px) 90vw, 28vw"
+                className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            </div>
+          )}
+
+          {/* Footer Row: Date/Status + Assignee Avatar */}
+          <div className="flex items-center justify-between border-t border-[var(--clay-line)] pt-2.5 text-[11px] text-[var(--clay-ink-soft)]">
+            <div className="flex items-center gap-3">
+              {isCompleted ? (
+                <span className="inline-flex items-center gap-1 font-medium text-success">
+                  <CheckCircle2 size={13} aria-hidden="true" />
+                  Completed{updatedDate ? ` ${formatShortDate(updatedAt)}` : ""}
+                </span>
+              ) : shortDueDate ? (
+                <span
+                  data-tone={dueTone}
+                  className={`inline-flex items-center gap-1 tabular-nums ${
+                    isDueToday || isOverdue
+                      ? "clay-meta font-medium"
+                      : ""
+                  }`}
+                >
+                  <Calendar
+                    size={13}
+                    aria-hidden="true"
+                    className={
+                      isDueToday || isOverdue
+                        ? "text-warn"
+                        : "text-[var(--clay-ink-faint)]"
+                    }
+                  />
+                  {isDueToday ? "Today" : shortDueDate}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[var(--clay-ink-faint)]">
+                  <Calendar size={13} aria-hidden="true" />
+                  No date
+                </span>
+              )}
+            </div>
+
+            {assigneeName ? (
+              <div
+                title={`Assigned to ${assigneeName}`}
+                className="clay-avatar h-6 w-6 text-[10px] font-semibold"
+              >
+                {assigneePhoto ? (
+                  <Image
+                    width={24}
+                    height={24}
+                    unoptimized
+                    src={assigneePhoto}
+                    alt={assigneeName}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>{assigneeInitial}</span>
+                )}
+              </div>
+            ) : (
+              <div
+                title="Unassigned"
+                className="clay-avatar clay-inset-sm h-6 w-6 text-[10px] font-medium"
+              >
+                ?
+              </div>
+            )}
+          </div>
+        </article>
+      ) : (
       <div
         data-testid={`task-card-${_id}`}
         data-completed={isCompleted ? "true" : "false"}
@@ -513,6 +744,7 @@ const TaskCard = ({
           )}
         </div>
       </div>
+      )}
 
       {/* Claymorphism Project Details Modal */}
       <dialog

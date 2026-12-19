@@ -3,10 +3,11 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { ToggleTheme } from "./ThemeToggle/Theme";
 import { MenuIcon } from "lucide-react";
-import { Button, Modal, SearchField } from "@heroui/react";
+import { SearchField } from "@heroui/react";
 import Avater from "./Avater/Avater";
 import NotificationBell from "./NotificationBell";
-import { useSession, signOut } from "next-auth/react";
+import UserProfileModal from "./UserProfileModal";
+import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 
@@ -151,43 +152,11 @@ const Navbar = () => {
                 />
               </div>
 
-              <Modal
+              <UserProfileModal
                 isOpen={isModalOpen}
-                onOpenChange={(isOpen) => setIsModalOpen(isOpen)}
-              >
-                <Modal.Backdrop>
-                  <Modal.Container>
-                    <Modal.Dialog aria-label="profile-modal-title">
-                      <Modal.CloseTrigger
-                        onClick={() => setIsModalOpen(false)}
-                      />
-                      <Modal.Header id="profile-modal-title">
-                        <Modal.Heading>Profile</Modal.Heading>
-                      </Modal.Header>
-                      <Modal.Body>
-                        <Button
-                          className={`btn bg-danger`}
-                          onPress={() => {
-                            setIsModalOpen(false);
-                            signOut({ callbackUrl: "/" });
-                          }}
-                        >
-                          Sign Out
-                        </Button>
-                      </Modal.Body>
-                      <Modal.Footer>
-                        <Button
-                          slot="close"
-                          color="primary"
-                          onClick={() => setIsModalOpen(false)}
-                        >
-                          Close
-                        </Button>
-                      </Modal.Footer>
-                    </Modal.Dialog>
-                  </Modal.Container>
-                </Modal.Backdrop>
-              </Modal>
+                onOpenChange={setIsModalOpen}
+                user={currentUser || session?.user}
+              />
             </div>
           ) : (
             <>

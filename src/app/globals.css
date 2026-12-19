@@ -16,6 +16,50 @@
   }
 }
 
+/* TaskFlow design system tokens (scoped to dashboard shell) */
+.tf-shell {
+  font-family: var(--font-inter), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --tf-primary: #4f46e5;
+  --tf-primary-hover: #3323cc;
+  --tf-primary-soft: #e2dfff;
+  --tf-primary-soft-ink: #3323cc;
+  --tf-bg: #f8fafc;
+  --tf-surface: #ffffff;
+  --tf-surface-muted: #f1f3ff;
+  --tf-border: #e2e8f0;
+  --tf-ink: #0f172a;
+  --tf-ink-soft: #464555;
+  --tf-outline: #94a3b8;
+  --tf-danger-soft: #fee2e2;
+  --tf-danger-ink: #93000a;
+  --tf-warn-soft: #fff0e8;
+  --tf-warn-ink: #9a3412;
+  background:
+    radial-gradient(ellipse at 4% 0%, color-mix(in srgb, var(--wash-1) 78%, transparent), transparent 42%),
+    radial-gradient(ellipse at 100% 14%, color-mix(in srgb, var(--wash-2) 78%, transparent), transparent 44%),
+    radial-gradient(ellipse at 56% 100%, color-mix(in srgb, var(--wash-3) 68%, transparent), transparent 48%),
+    var(--clay-bg);
+  color: var(--tf-ink);
+}
+
+.dark .tf-shell {
+  --tf-primary: #6366f1;
+  --tf-primary-hover: #818cf8;
+  --tf-primary-soft: rgba(99, 102, 241, 0.2);
+  --tf-primary-soft-ink: #c7d2fe;
+  --tf-bg: #0f172a;
+  --tf-surface: #1e293b;
+  --tf-surface-muted: rgba(30, 41, 59, 0.72);
+  --tf-border: #334155;
+  --tf-ink: #f8fafc;
+  --tf-ink-soft: #cbd5e1;
+  --tf-outline: #64748b;
+  --tf-danger-soft: rgba(239, 68, 68, 0.18);
+  --tf-danger-ink: #fca5a5;
+  --tf-warn-soft: rgba(249, 115, 22, 0.18);
+  --tf-warn-ink: #fdba74;
+}
+
 @media (min-width: 320px) and (max-width: 769px) {
   .sm2md {
     @apply ml-16;

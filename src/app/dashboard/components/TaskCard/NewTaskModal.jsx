@@ -419,9 +419,10 @@ export const NewTaskModal = ({
       }}
       aria-labelledby={titleId}
       className="clay-dialog w-[min(94vw,42rem)]"
+      style={{ maxHeight: "calc(100dvh - 2rem)" }}
     >
       {/* Modal card */}
-      <div className="clay flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[2rem] sm:rounded-[2.25rem]">
+      <div className="clay flex h-[min(90dvh,52rem)] max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-[2rem] sm:rounded-[2.25rem]">
         {/* Header */}
         <div className="flex shrink-0 items-start justify-between gap-4 border-b clay-line px-5 py-4 sm:px-6 sm:py-5">
           <div className="flex items-start gap-3">

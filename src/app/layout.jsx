@@ -1,9 +1,8 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import "./dashboard/components/TaskCard/clay.css";
 import { Providers } from "./providers";
-import Navbar from "./Components/navbar";
-import Footer from "./Components/Footer/Footer";
+import AppShell from "./Components/AppShell";
 import { ToastContainer } from "react-toastify";
 import { getServerAuthSession } from "@/app/lib/auth";
 
@@ -17,6 +16,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
 export const metadata = {
   title: "Task Manager",
   description: "Your Daily Task Solver",
@@ -28,17 +33,11 @@ export default async function RootLayout({ children }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#f9f9ff] text-[#141b2b] dark:bg-[#293040] dark:text-[#edf0ff]">
+      <body className="min-h-full flex flex-col bg-[#f8fafc] text-[#0f172a] dark:bg-[#0f172a] dark:text-[#f1f5f9]">
         <Providers session={session}>
-          <header>
-            <Navbar />
-          </header>
-          <main className="w-[98%] mx-auto my-4">{children}</main>
-          <footer>
-            <Footer />
-          </footer>
+          <AppShell>{children}</AppShell>
           <ToastContainer />
         </Providers>
       </body>
