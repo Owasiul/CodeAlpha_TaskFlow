@@ -157,6 +157,49 @@ export function validateProjectBody(body) {
   return { ok: true, value: { name, description } };
 }
 
+// Backend validator for credential registration requests.
+export function validateRegistrationBody(body) {
+  if (!isRecord(body)) {
+    return { ok: false, error: "Request body must be an object" };
+  }
+
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (!name || name.length > 100) {
+    return { ok: false, error: "Name is required and must be at most 100 characters" };
+  }
+
+  const email =
+    typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {
+    return { ok: false, error: "A valid email address is required" };
+  }
+
+  if (typeof body.password !== "string" || body.password.length < 8 || body.password.length > 128) {
+    return { ok: false, error: "Password must be 8 to 128 characters" };
+  }
+
+  const photoURL =
+    body.photoURL === undefined || body.photoURL === null
+      ? null
+      : typeof body.photoURL === "string"
+        ? body.photoURL.trim()
+        : "";
+
+  if (photoURL !== null && (photoURL === "" || !isValidHttpsUrl(photoURL))) {
+    return { ok: false, error: "Photo URL must be a valid HTTPS URL" };
+  }
+
+  return {
+    ok: true,
+    value: {
+      name,
+      email,
+      password: body.password,
+      photoURL,
+    },
+  };
+}
+
 // Backend allow-lists and identifier formats used to protect persisted/API values.
 const OBJECT_ID_REGEX = /^[a-fA-F0-9]{24}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

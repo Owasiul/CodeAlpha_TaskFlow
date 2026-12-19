@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import Image from "next/image";
 import { Button, Modal } from "@heroui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -198,9 +199,11 @@ const SideBar = ({
                                   htmlFor="cover-photo"
                                   className="block cursor-pointer"
                                 >
-                                  <img
+                                  <Image
                                     src={imagePreview}
                                     alt="Cover preview"
+                                    width={640}
+                                    height={256}
                                     className="w-full h-40 object-cover"
                                   />
                                   {/* Overlay on hover */}

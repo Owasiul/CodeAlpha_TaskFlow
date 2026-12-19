@@ -1,27 +1,77 @@
 "use server";
 import { dbConnect } from "@/app/lib/dbConnect";
 import bcrypt from "bcryptjs";
-const usersCollection = dbConnect("users");
+import { validateRegistrationBody } from "@/app/lib/validators";
+import { consumeRateLimit } from "@/app/lib/rateLimit";
 
 // post users data
 export async function POST(request) {
   try {
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json(
+        { success: false, message: "Invalid JSON body" },
+        { status: 400 },
+      );
+    }
+
+    const validation = validateRegistrationBody(body);
+    if (!validation.ok) {
+      return Response.json(
+        { success: false, message: validation.error },
+        { status: 422 },
+      );
+    }
+
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const clientIp =
+      forwardedFor?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+    const registrationLimit = consumeRateLimit(
+      `register:${clientIp}:${validation.value.email}`,
+      { limit: 5, windowMs: 60 * 60 * 1000 },
+    );
+    if (!registrationLimit.allowed) {
+      return Response.json(
+        {
+          success: false,
+          message: "Too many registration attempts. Please try again later.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(registrationLimit.retryAfterSeconds),
+          },
+        },
+      );
+    }
+
+    const usersCollection = await dbConnect("users");
+    const { name, email, password, photoURL } = validation.value;
+
     // check if existed or not
-    const user = await usersCollection.findOne({ email: body.email });
+    const user = await usersCollection.findOne({ email });
     if (user) {
       return Response.json(
-        { success: false, message: "User already exists" },
+        {
+          success: false,
+          message: user.password
+            ? "An account with this email already exists"
+            : "This email is registered with Google. Use Google to sign in.",
+        },
         { status: 409 },
       );
     }
     // hash password method
-    const hashPassword = await bcrypt.hash(body.password, 10);
+    const hashPassword = await bcrypt.hash(password, 10);
     const newUser = {
-      name: body.name,
-      email: body.email,
+      name,
+      email,
       password: hashPassword,
-      photoURL: body.photoURL,
+      photoURL,
       isEmailVerified: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

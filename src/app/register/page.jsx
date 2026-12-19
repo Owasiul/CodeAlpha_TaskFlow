@@ -74,7 +74,7 @@ const Register = () => {
 
     const formData = {
       name: data.name,
-      email: data.email,
+      email: data.email.trim().toLowerCase(),
       password: data.password,
       photoURL: cloudinaryUrl || null, // hosted Cloudinary URL or null if skipped
     };
@@ -144,7 +144,13 @@ const Register = () => {
                 </label>
                 <input
                   type="text"
-                  {...register("name")}
+                  {...register("name", {
+                    required: "Name is required",
+                    maxLength: {
+                      value: 100,
+                      message: "Name must be at most 100 characters",
+                    },
+                  })}
                   className="w-full px-4 py-3 bg-zinc-100 text-slate-800 border border-transparent focus:border-purple-500 rounded-2xl outline-none transition"
                   placeholder="Enter your name"
                 />
@@ -156,7 +162,17 @@ const Register = () => {
                 </label>
                 <input
                   type="email"
-                  {...register("email")}
+                  {...register("email", {
+                    required: "Email is required",
+                    maxLength: {
+                      value: 254,
+                      message: "Email must be at most 254 characters",
+                    },
+                    pattern: {
+                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                      message: "Enter a valid email address",
+                    },
+                  })}
                   className="w-full px-4 py-3 bg-zinc-100 text-slate-800 border border-transparent focus:border-purple-500 rounded-2xl outline-none transition"
                   placeholder="you@example.com"
                 />
@@ -169,7 +185,17 @@ const Register = () => {
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
-                    {...register("password")}
+                    {...register("password", {
+                      required: "Password is required",
+                      minLength: {
+                        value: 8,
+                        message: "Password must be at least 8 characters",
+                      },
+                      maxLength: {
+                        value: 128,
+                        message: "Password must be at most 128 characters",
+                      },
+                    })}
                     className="w-full px-4 py-3 bg-zinc-100 text-slate-800 border border-transparent focus:border-purple-500 rounded-2xl outline-none transition"
                     placeholder="••••••••"
                   />

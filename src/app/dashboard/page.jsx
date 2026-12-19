@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import useUser from "../hook/useUser";
 import SideBar from "./components/SideBar";
 import { Menu, X } from "lucide-react";
@@ -76,7 +76,7 @@ const Dashboard = () => {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     reset,
     formState: { errors },
   } = useForm({
@@ -132,7 +132,7 @@ const Dashboard = () => {
   };
 
   // Watch tags value from form
-  const formTags = watch("tags") || [];
+  const formTags = useWatch({ control, name: "tags", defaultValue: [] }) || [];
 
   // add and remove tag
   const addTag = (e) => {
@@ -154,10 +154,15 @@ const Dashboard = () => {
 
   useEffect(() => {
     const updateWidth = () => setIsWide(window.innerWidth >= 1024);
-    updateWidth();
+    const frame = window.requestAnimationFrame(() => {
+      updateWidth();
+      setMounted(true);
+    });
     window.addEventListener("resize", updateWidth);
-    setMounted(true);
-    return () => window.removeEventListener("resize", updateWidth);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateWidth);
+    };
   }, []);
 
   if (!mounted) {

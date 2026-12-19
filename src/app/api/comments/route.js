@@ -82,16 +82,30 @@ export async function POST(request) {
 
     const result = await dbConnect("comments").insertOne(comment);
 
-    if (visible.task.assigneeId && !visible.task.assigneeId.equals(authorId)) {
-      await dbConnect("notifications").insertOne({
-        recipientId: visible.task.assigneeId,
-        readAt: null,
-        type: "comment_added",
-        projectId: visible.task.projectId,
-        taskId: visible.task._id,
-        actorId: authorId,
-        createdAt: now,
-      });
+    const recipientIds = [
+      visible.task.assigneeId,
+      visible.task.createdBy,
+    ].filter(Boolean);
+    const uniqueRecipientIds = [
+      ...new Map(
+        recipientIds
+          .filter((recipientId) => !recipientId.equals(authorId))
+          .map((recipientId) => [recipientId.toString(), recipientId]),
+      ).values(),
+    ];
+
+    if (uniqueRecipientIds.length > 0) {
+      await dbConnect("notifications").insertMany(
+        uniqueRecipientIds.map((recipientId) => ({
+          recipientId,
+          readAt: null,
+          type: "comment_added",
+          projectId: visible.task.projectId,
+          taskId: visible.task._id,
+          actorId: authorId,
+          createdAt: now,
+        })),
+      );
     }
 
     return Response.json(serializeComment({ ...comment, _id: result.insertedId }), { status: 201 });

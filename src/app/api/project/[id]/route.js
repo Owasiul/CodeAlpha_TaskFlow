@@ -57,6 +57,10 @@ export async function PATCH(request, { params }) {
       return Response.json({ error: "Project not found" }, { status: 404 });
     }
 
+    if (!["owner", "admin"].includes(access.membership.role)) {
+      return Response.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     const projects = dbConnect("project");
     await projects.updateOne(
       { _id: access?.project?._id },

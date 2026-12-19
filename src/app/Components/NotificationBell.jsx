@@ -99,7 +99,7 @@ export default function NotificationBell({ userId }) {
   } = useQuery({
     queryKey,
     enabled: Boolean(userId),
-    refetchInterval: 60_000,
+    refetchInterval: 20_000,
     queryFn: async () => {
       const response = await fetch("/api/notifications");
       if (!response.ok) throw new Error("Unable to load notifications");

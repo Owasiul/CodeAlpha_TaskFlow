@@ -91,6 +91,33 @@ export async function PATCH(request, { params }) {
       });
     }
 
+    const updatedAt = new Date();
+    const recipientIds = [
+      task.assigneeId,
+      task.createdBy,
+    ].filter(Boolean);
+    const uniqueRecipientIds = [
+      ...new Map(
+        recipientIds
+          .filter((recipientId) => !recipientId.equals(user.id))
+          .map((recipientId) => [recipientId.toString(), recipientId]),
+      ).values(),
+    ];
+
+    if (uniqueRecipientIds.length > 0) {
+      await dbConnect("notifications").insertMany(
+        uniqueRecipientIds.map((recipientId) => ({
+          recipientId,
+          readAt: null,
+          type: "task_updated",
+          projectId: task.projectId,
+          taskId: taskObjectId,
+          actorId: new ObjectId(user.id),
+          createdAt: updatedAt,
+        })),
+      );
+    }
+
     const updatedTask = await tasks.findOne({ _id: taskObjectId });
     return Response.json({ ...updatedTask, _id: updatedTask._id.toString(), projectId: updatedTask.projectId.toString(), assigneeId: updatedTask.assigneeId?.toString() ?? null, createdBy: updatedTask.createdBy.toString() });
   } catch (error) {

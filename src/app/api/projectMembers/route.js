@@ -252,7 +252,7 @@ export async function GET(request) {
       const projectIds = invitations.map((inv) => inv.projectId);
       const projects = await dbConnect("project")
         .find({ _id: { $in: projectIds } })
-        .project({ title: 1 })
+        .project({ name: 1, title: 1 })
         .toArray();
 
       const projectMap = new Map(

@@ -12,7 +12,7 @@ const Login = () => {
   const submitForm = async (data) => {
     try {
       const result = await signIn("credentials", {
-        email: data.email,
+        email: data.email.trim().toLowerCase(),
         password: data.password,
         callbackUrl: "/dashboard",
         redirect: false,
