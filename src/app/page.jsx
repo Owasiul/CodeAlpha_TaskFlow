@@ -2,20 +2,18 @@
 "use client";
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Hero from "./Components/Hero";
 import Banner from "./Components/Banner";
 import Features from "./Components/Features";
 
 export default function Home() {
   const { status } = useSession();
-  const router = useRouter();
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/dashboard");
+      window.location.replace("/dashboard");
     }
-  }, [status, router]);
+  }, [status]);
 
   if (status === "loading" || status === "authenticated") {
     return (
