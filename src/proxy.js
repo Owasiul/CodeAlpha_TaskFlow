@@ -2,9 +2,14 @@ import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
 export async function proxy(request) {
+  const isHttps =
+    request.headers.get("x-forwarded-proto")?.split(",")[0].trim() === "https" ||
+    request.nextUrl.protocol === "https:";
+
   const token = await getToken({
     req: request,
     secret: process.env.NEXTAUTH_SECRET,
+    secureCookie: isHttps,
   });
 
   if (!token) {
