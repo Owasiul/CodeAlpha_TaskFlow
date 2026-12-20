@@ -649,7 +649,7 @@ const DashboardShell = ({ children }) => {
                       <button
                         type="submit"
                         disabled={isCreatingProject || !projectName.trim()}
-                        className="rounded-lg bg-[var(--tf-primary)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--tf-primary-hover)] disabled:opacity-50"
+                        className="rounded-lg bg-amber-600 dark:bg-violet-500 px-4 py-2 text-xs font-medium text-white disabled:opacity-50"
                       >
                         {isCreatingProject ? "Creating..." : "Create Board"}
                       </button>
