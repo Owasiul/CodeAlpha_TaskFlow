@@ -1,14 +1,15 @@
 "use client";
 import { Eye, EyeOff, Upload, X, Loader2 } from "lucide-react";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 
 const Register = () => {
+  const { status } = useSession();
   const { handleSubmit, register } = useForm();
   const [showPassword, setShowPassword] = useState(false);
   const [profilePreview, setProfilePreview] = useState(null); // base64 for local preview
@@ -17,6 +18,21 @@ const Register = () => {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
   const router = useRouter();
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace("/dashboard");
+    }
+  }, [router, status]);
+
+  const getCallbackUrl = () => {
+    const requestedUrl = new URLSearchParams(window.location.search).get(
+      "callbackUrl",
+    );
+    return requestedUrl?.startsWith("/") && !requestedUrl.startsWith("//")
+      ? requestedUrl
+      : "/dashboard";
+  };
 
   const uploadToCloudinary = async (file) => {
     setUploading(true);
@@ -94,7 +110,7 @@ const Register = () => {
       const signInResult = await signIn("credentials", {
         email: data.email,
         password: data.password,
-        callbackUrl: "/dashboard",
+        callbackUrl: getCallbackUrl(),
         redirect: false,
       });
 
@@ -115,12 +131,16 @@ const Register = () => {
   // google signIN
   const googleRegister = async () => {
     try {
-      await signIn("google", { callbackUrl: "/dashboard" });
+      await signIn("google", { callbackUrl: getCallbackUrl() });
     } catch (error) {
       toast.error("Google login error");
       console.error(error);
     }
   };
+
+  if (status !== "unauthenticated") {
+    return null;
+  }
 
   return (
     <div>

@@ -1,20 +1,40 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { toast } from "react-toastify";
 const Login = () => {
+  const router = useRouter();
+  const { status } = useSession();
   const { handleSubmit, register } = useForm();
   const [showPassword, setShowPassword] = useState();
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace("/dashboard");
+    }
+  }, [router, status]);
+
+  const getCallbackUrl = () => {
+    const requestedUrl = new URLSearchParams(window.location.search).get(
+      "callbackUrl",
+    );
+    return requestedUrl?.startsWith("/") && !requestedUrl.startsWith("//")
+      ? requestedUrl
+      : "/dashboard";
+  };
+
   const submitForm = async (data) => {
     try {
+      const callbackUrl = getCallbackUrl();
       const result = await signIn("credentials", {
         email: data.email.trim().toLowerCase(),
         password: data.password,
-        callbackUrl: "/dashboard",
+        callbackUrl,
         redirect: false,
       });
       if (result?.ok && result.url) {
@@ -31,12 +51,17 @@ const Login = () => {
   // google signIN
   const googleLogIn = async () => {
     try {
-      await signIn("google", { callbackUrl: "/dashboard" });
+      await signIn("google", { callbackUrl: getCallbackUrl() });
     } catch (error) {
       toast.error("Google login error");
       console.error(error);
     }
   };
+
+  if (status !== "unauthenticated") {
+    return null;
+  }
+
   return (
     <div>
       <div className="min-h-screen flex items-center justify-center p-4 shadow-sm">
